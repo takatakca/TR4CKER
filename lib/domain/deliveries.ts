@@ -87,8 +87,19 @@ export async function courierUpdate(token: string, action: 'picked_up' | 'delive
     d.status = 'picked_up'; d.pickedUpAt = d.pickedUpAt ?? now;
   } else {
     // Existing legacy records without a PIN remain completable; every new delivery requires it.
-    if (d.recipientPinHash && !safeEqual(d.recipientPinHash, pinHash(String(verificationPin ?? ''), d.recipientPinSalt ?? 'legacy-missing-salt'))) {
-      return { ok: false, error: 'Enter the six-digit recipient PIN shown on the customer tracking page.' };
+    if (d.recipientPinHash) {
+      const lockedUntil = d.recipientPinLockedUntil ? Date.parse(d.recipientPinLockedUntil) : 0;
+      if (lockedUntil > Date.now()) return { ok: false, error: 'Too many incorrect PIN attempts. Try again in 15 minutes.', status: 429 };
+      if (!safeEqual(d.recipientPinHash, pinHash(String(verificationPin ?? ''), d.recipientPinSalt ?? 'legacy-missing-salt'))) {
+        const attempts = d.recipientPinFailedAttempts ?? 0;
+        d.recipientPinFailedAttempts = attempts + 1;
+        if (d.recipientPinFailedAttempts >= 5) {
+          d.recipientPinFailedAttempts = 0;
+          d.recipientPinLockedUntil = new Date(Date.now() + 15 * 60_000).toISOString();
+        }
+        await save(f.merchantId, d);
+        return { ok: false, error: d.recipientPinLockedUntil ? 'Too many incorrect PIN attempts. Try again in 15 minutes.' : 'Incorrect PIN. Check the customer tracking page and try again.', status: d.recipientPinLockedUntil ? 429 : 400 };
+      }
     }
     d.status = 'delivered'; d.deliveredAt = now; d.lastPos = null;
     d.recipientPinHash = ''; d.recipientPinSalt = ''; d.recipientPinSealed = ''; d.recipientPinFailedAttempts = 0; d.recipientPinLockedUntil = null;
