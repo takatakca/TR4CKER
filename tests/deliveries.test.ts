@@ -37,6 +37,16 @@ describe('deliveries', () => {
     expect(await recipientPinForCustomer(r.trackToken)).toBeNull();
   });
 
+  it('locks the courier handoff after five incorrect recipient PIN attempts', async () => {
+    const r = await make();
+    await courierUpdate(r.courierToken, 'picked_up');
+    for (let i = 0; i < 4; i++) {
+      expect(await courierUpdate(r.courierToken, 'delivered', undefined, '111111')).toMatchObject({ ok: false, status: 400 });
+    }
+    expect(await courierUpdate(r.courierToken, 'delivered', undefined, '111111')).toMatchObject({ ok: false, status: 429 });
+    expect(await courierUpdate(r.courierToken, 'delivered', undefined, await recipientPinForCustomer(r.trackToken))).toMatchObject({ ok: false, status: 429 });
+  });
+
   it('courier: position only while on the way, dropped at delivery; closed after', async () => {
     const r = await make();
     const pin = await recipientPinForCustomer(r.trackToken);
