@@ -11,14 +11,14 @@ export interface Delivery {
   id: string; label: string; orderRef: string | null; source: 'manual' | 'foodhub'; customerFirstName: string | null; address: string | null;
   status: DStatus; createdAt: string; pickedUpAt: string | null; deliveredAt: string | null;
   courierHash: string; trackHash: string; courierSealed: string; trackSealed: string;
-  recipientPinHash: string; recipientPinSealed: string;
+  recipientPinHash: string; recipientPinSalt: string; recipientPinSealed: string;
   lastPos: { lat: number; lng: number; at: string } | null; rating: number | null; feedback: string | null;
 }
 export interface TrackerSettings { googleReviewUrl: string | null }
 export const DELIVERIES = 'deliveries';
 const key = (mid: string) => `m:${mid}:tracker:settings`;
 const h = (s: string) => hmacHex('tr4cker-token', s);
-const pinHash = (s: string) => hmacHex('tr4cker-recipient-pin', s);
+const pinHash = (s: string, salt: string) => crypto.scryptSync(s, salt, 32).toString('hex');
 
 export async function getSettings(mid: string): Promise<TrackerSettings> {
   return { googleReviewUrl: null, ...((await getStore().getKv<TrackerSettings>(key(mid))) ?? {}) };
@@ -34,14 +34,14 @@ export async function createDelivery(mid: string, input: { label?: unknown; orde
   const label = String(input.label ?? '').trim().slice(0, 40);
   if (!label) return { ok: false, error: 'Give the delivery a label (order number).' };
   const id = input.id ?? crypto.randomUUID();
-  const c = randomToken(18); const t = randomToken(18); const recipientPin = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  const c = randomToken(18); const t = randomToken(18); const recipientPin = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0'); const recipientPinSalt = randomToken(16);
   const d: Delivery = {
     id, label, orderRef: input.orderRef ? String(input.orderRef).slice(0, 40) : null, source: input.source ?? 'manual',
     customerFirstName: input.customerFirstName ? String(input.customerFirstName).trim().slice(0, 30) : null,
     address: input.address ? String(input.address).trim().slice(0, 200) : null,
     status: 'created', createdAt: new Date().toISOString(), pickedUpAt: null, deliveredAt: null,
     courierHash: h(c), trackHash: h(t), courierSealed: sealSecret(c), trackSealed: sealSecret(t),
-    recipientPinHash: pinHash(recipientPin), recipientPinSealed: sealSecret(recipientPin),
+    recipientPinHash: pinHash(recipientPin, recipientPinSalt), recipientPinSalt, recipientPinSealed: sealSecret(recipientPin),
     lastPos: null, rating: null, feedback: null,
   };
   await getStore().put(DELIVERIES, id, mid, d, d.createdAt);
@@ -87,11 +87,11 @@ export async function courierUpdate(token: string, action: 'picked_up' | 'delive
     d.status = 'picked_up'; d.pickedUpAt = d.pickedUpAt ?? now;
   } else {
     // Existing legacy records without a PIN remain completable; every new delivery requires it.
-    if (d.recipientPinHash && !safeEqual(d.recipientPinHash, pinHash(String(verificationPin ?? '')))) {
+    if (d.recipientPinHash && !safeEqual(d.recipientPinHash, pinHash(String(verificationPin ?? ''), d.recipientPinSalt ?? 'legacy-missing-salt'))) {
       return { ok: false, error: 'Enter the six-digit recipient PIN shown on the customer tracking page.' };
     }
     d.status = 'delivered'; d.deliveredAt = now; d.lastPos = null;
-    d.recipientPinHash = ''; d.recipientPinSealed = '';
+    d.recipientPinHash = ''; d.recipientPinSalt = ''; d.recipientPinSealed = '';
   }
   await save(f.merchantId, d);
   return { ok: true, status: d.status };
@@ -100,7 +100,7 @@ export async function courierUpdate(token: string, action: 'picked_up' | 'delive
 export async function cancelDelivery(mid: string, id: string): Promise<boolean> {
   const doc = await getStore().get<Delivery>(DELIVERIES, id);
   if (!doc || doc.merchantId !== mid || doc.data.status === 'delivered') return false;
-  await save(mid, { ...doc.data, status: 'cancelled', lastPos: null, recipientPinHash: '', recipientPinSealed: '' });
+  await save(mid, { ...doc.data, status: 'cancelled', lastPos: null, recipientPinHash: '', recipientPinSalt: '', recipientPinSealed: '' });
   return true;
 }
 
@@ -138,7 +138,7 @@ export async function sweep(now = Date.now()): Promise<{ cleared: number }> {
     const ended = d.deliveredAt ?? (d.status === 'cancelled' ? d.createdAt : null);
     if (d.lastPos && now - Date.parse(d.lastPos.at) > 6 * 3600_000) { await getStore().put(DELIVERIES, d.id, doc.merchantId, { ...d, lastPos: null }, d.createdAt); cleared++; }
     else if (ended && now - Date.parse(ended) > 48 * 3600_000 && (d.courierSealed || d.trackSealed || d.recipientPinSealed)) {
-      await getStore().put(DELIVERIES, d.id, doc.merchantId, { ...d, courierHash: '', trackHash: '', courierSealed: '', trackSealed: '', recipientPinHash: '', recipientPinSealed: '' }, d.createdAt); cleared++;
+      await getStore().put(DELIVERIES, d.id, doc.merchantId, { ...d, courierHash: '', trackHash: '', courierSealed: '', trackSealed: '', recipientPinHash: '', recipientPinSalt: '', recipientPinSealed: '' }, d.createdAt); cleared++;
     }
   }
   return { cleared };
