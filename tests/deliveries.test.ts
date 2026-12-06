@@ -1,6 +1,6 @@
-// TR4CKER: private links, courier steps and position, review routing, Food Hub orders, sweep.
+// TR4CKER: private links, courier steps and position, recipient PIN, review routing, Food Hub orders, sweep.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { byToken, cancelDelivery, courierUpdate, createDelivery, fromFoodHub, leaveFeedback, listDeliveries, saveSettings, sweep } from '@/lib/domain/deliveries';
+import { byToken, cancelDelivery, courierUpdate, createDelivery, fromFoodHub, leaveFeedback, listDeliveries, recipientPinForCustomer, saveSettings, sweep } from '@/lib/domain/deliveries';
 import { getStore } from '@/lib/core/store';
 import { connect, fakeClover, MID } from './helpers';
 
@@ -21,18 +21,32 @@ describe('deliveries', () => {
     expect(await byToken(r.courierToken, 'track')).toBeNull();
     expect(await byToken(`${r.delivery.id}.xxxxxxxxxxxxxxxxxxxxxxxx`, 'courier')).toBeNull();
     expect(JSON.stringify(await getStore().list('deliveries'))).not.toContain(r.courierToken.split('.')[1]);
+    expect(JSON.stringify(await getStore().list('deliveries'))).not.toContain(await recipientPinForCustomer(r.trackToken));
     delete process.env.TOKEN_ENCRYPTION_KEY;
+  });
+
+  it('recipient PIN is visible only through the customer link and required to complete a new delivery', async () => {
+    const r = await make();
+    const pin = await recipientPinForCustomer(r.trackToken);
+    expect(pin).toMatch(/^\d{6}$/);
+    expect(await recipientPinForCustomer(r.courierToken)).toBeNull();
+    await courierUpdate(r.courierToken, 'picked_up');
+    expect(await courierUpdate(r.courierToken, 'delivered', undefined, '111111')).toMatchObject({ ok: false });
+    expect((await byToken(r.trackToken, 'track'))?.d.status).toBe('picked_up');
+    expect(await courierUpdate(r.courierToken, 'delivered', undefined, pin)).toEqual({ ok: true, status: 'delivered' });
+    expect(await recipientPinForCustomer(r.trackToken)).toBeNull();
   });
 
   it('courier: position only while on the way, dropped at delivery; closed after', async () => {
     const r = await make();
+    const pin = await recipientPinForCustomer(r.trackToken);
     expect(await courierUpdate(r.courierToken, 'position', { lat: 45.47, lng: -73.62 })).toEqual({ ok: true, status: 'created' });
     expect((await byToken(r.trackToken, 'track'))?.d.lastPos).toBeNull();
     await courierUpdate(r.courierToken, 'picked_up');
     expect(await courierUpdate(r.courierToken, 'position', { lat: 999, lng: 0 })).toMatchObject({ ok: false });
     await courierUpdate(r.courierToken, 'position', { lat: 45.4712345, lng: -73.6212345 });
     expect((await byToken(r.trackToken, 'track'))?.d.lastPos).toMatchObject({ lat: 45.47123, lng: -73.62123 });
-    await courierUpdate(r.courierToken, 'delivered');
+    await courierUpdate(r.courierToken, 'delivered', undefined, pin);
     expect((await byToken(r.trackToken, 'track'))?.d).toMatchObject({ status: 'delivered', lastPos: null });
     expect(await courierUpdate(r.courierToken, 'picked_up')).toMatchObject({ ok: false, status: 409 });
   });
@@ -41,11 +55,11 @@ describe('deliveries', () => {
     await saveSettings(MID, 'https://g.page/r/test/review');
     const a = await make();
     expect(await leaveFeedback(a.trackToken, 5, '')).toMatchObject({ ok: false, status: 409 });
-    await courierUpdate(a.courierToken, 'delivered');
+    await courierUpdate(a.courierToken, 'delivered', undefined, await recipientPinForCustomer(a.trackToken));
     expect(await leaveFeedback(a.trackToken, 5, '')).toEqual({ ok: true, redirect: 'https://g.page/r/test/review' });
     expect(await leaveFeedback(a.trackToken, 5, '')).toMatchObject({ ok: false });
     const b = await make();
-    await courierUpdate(b.courierToken, 'delivered');
+    await courierUpdate(b.courierToken, 'delivered', undefined, await recipientPinForCustomer(b.trackToken));
     expect(await leaveFeedback(b.trackToken, 2, 'Froid')).toEqual({ ok: true, redirect: null });
     expect((await byToken(b.trackToken, 'track'))?.d).toMatchObject({ rating: 2, feedback: 'Froid' });
   });
