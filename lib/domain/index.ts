@@ -1,5 +1,4 @@
 // TR4CKER's side of the shared shell: hooks, menu sections, authorized actions, device kinds, what each plan adds.
-// Food Hub direct delivery orders create their delivery; cron drops old positions and links.
 import type { AppHooks } from '../hooks';
 import type { AppAction, AppSection, DeviceKind, TierFeatures } from '../nav';
 import { fromFoodHub, sweep } from './deliveries';
@@ -29,6 +28,7 @@ export const tierFeatures: TierFeatures = {
   base: [
     ['Un lien livreur et un lien client pour chaque livraison', 'A courier link and a customer link for each delivery'],
     ['Position du livreur en direct sur la page du client', 'Live courier position on the customer page'],
+    ['Code de remise client à usage unique pour confirmer la livraison', 'One-time recipient handoff PIN to confirm delivery'],
     ['Livraisons créées seules pour les commandes directes de Food Hub', 'Deliveries created by themselves for Food Hub direct orders'],
   ],
   premium: [
@@ -36,6 +36,6 @@ export const tierFeatures: TierFeatures = {
     ['Bientôt : pourboire après livraison (lien Ecommerce Clover)', 'Coming: tip after delivery (Clover Ecommerce link)'],
   ],
   vip: [
-    ['Bientôt : paiement à la porte, preuves de livraison, pourboires vers 4CCOUNTING', 'Coming: pay at the door, proof of delivery, tips to 4CCOUNTING'],
+    ['Bientôt : paiement à la porte, preuves photo/signature et comptabilité 4CCOUNTING', 'Coming: pay at the door, photo/signature proof and 4CCOUNTING accounting'],
   ],
 };
