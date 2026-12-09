@@ -4,7 +4,7 @@ Mis à jour le 2026-12-09 par Taktak. Le plus urgent en haut. « Qui » = qui pe
 
 ## À faire
 
-1. **Fusionner les PR** (Matt) : #5 (audit), #6 (code de remise), puis la PR de `feat/clover-order-sync-and-tips` qui contient les deux. Fusionner seulement la dernière fusionne aussi #5 et #6.
+1. **Fusionner les PR** (Matt) : #5 (audit), #6 (code de remise), puis #7 (`feat/clover-order-sync-and-tips`) qui contient les deux. Fusionner seulement la dernière fusionne aussi #5 et #6.
 2. **Mettre en ligne** (Matt) : créer l'app Coolify depuis ce dépôt, PostgreSQL Coolify, variables de `DEPLOY.md` §5.1, enregistrement DNS `tr4cker.on2go.ca`. Vérifier `https://tr4cker.on2go.ca/api/health`.
 3. **Portail Clover** (Matt ou agent avec sa session) : Site URL, URL de webhook + code d'auth, événements O, P, A, EULA et Privacy URL (`/legal/privacy`), textes EN (`EN-COPY-DRAFT.md` au Drive). Ne pas cliquer « Submit App » sans l'accord de Matt.
 4. **Vérification LIVE** (agent, après 2–3) : installer sur un marchand, créer une livraison liée à une vraie commande, suivre le parcours livreur/client sur téléphone, confirmer le pourboire à l'écran Pourboires. Jamais sur le marchand `RNVTBYMCKXEJ1` (lecture seule).

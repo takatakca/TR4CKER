@@ -1,7 +1,7 @@
 # TR4CKER by TAKATAK — état du projet
 
-Mis à jour le 2026-12-09 par Taktak (Claude, Claude Code). Sources : ce dépôt, `WORKLOG.md`, PR #5, #6 et la PR de la
-branche `feat/clover-order-sync-and-tips`, dossier Drive « tr4cker » et fiche Clover du 2026-10-30.
+Mis à jour le 2026-12-09 par Taktak (Claude, Claude Code). Sources : ce dépôt, `WORKLOG.md`, PR #5, #6 et #7 (branche
+`feat/clover-order-sync-and-tips`), dossier Drive « tr4cker » et fiche Clover du 2026-10-30.
 
 ## En une phrase
 
