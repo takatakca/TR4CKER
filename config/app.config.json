@@ -34,5 +34,13 @@
     "DATABASE_URL"
   ],
   "summaryFr": "Suivi en direct de vos propres livraisons : livreur rattaché à la commande Clover, page de suivi client, pourboire et avis après livraison.",
-  "summaryEn": "Live tracking of your own deliveries: courier linked to the Clover order, customer tracking page, tip and review after delivery."
+  "summaryEn": "Live tracking of your own deliveries: courier linked to the Clover order, customer tracking page, tip and review after delivery.",
+  "privacy": {
+    "officer": "Pierre Lévesque",
+    "email": "takatak.ca@gmail.com",
+    "phone": "+1 450-999-4999",
+    "policyFr": "/legal/confidentialite",
+    "policyEn": "/legal/privacy",
+    "source": "Responsable nommé par Matt (directive Loi 25, 2026-12-06, Drive 2026-12-07.md). Coordonnées = ligne de soutien canonique de la suite (fiche Clover TR4CKER, Drive 2026-10-30) en attendant une adresse dédiée confirmée par Matt."
+  }
 }
