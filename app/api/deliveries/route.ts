@@ -1,14 +1,12 @@
 import { cloverConfig } from '@/lib/clover/config';
 import { isCtx, requireMerchantOrDevice } from '@/lib/core/guard';
 import { fail, ok, readJson } from '@/lib/core/http';
-import { cancelDelivery, createDelivery, links, listDeliveries } from '@/lib/domain/deliveries';
+import { cancelDelivery, createDelivery, listDeliveries, publicView } from '@/lib/domain/deliveries';
 
 export const dynamic = 'force-dynamic';
 
-const view = (d: Awaited<ReturnType<typeof listDeliveries>>[number], base: string) => {
-  const { courierHash: _a, trackHash: _b, courierSealed: _c, trackSealed: _d, ...rest } = d;
-  return { ...rest, links: links(d, base) };
-};
+// Link secrets and the recipient PIN (hash, salt, sealed copy) never leave the server: see publicView.
+const view = publicView;
 
 export async function GET(req: Request) {
   const c = await requireMerchantOrDevice(req);
