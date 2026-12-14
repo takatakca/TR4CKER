@@ -2,6 +2,14 @@
 
 Mis à jour le 2026-12-09 par Taktak. Le plus urgent en haut. « Qui » = qui peut le faire.
 
+## Reprise — 2026-12-14
+
+- HEAD PR #7 : a9c9e7801588e56f24790c666593ce3920b68fb1; run CI 49302107226 réussi (npm audit --omit=dev : 0 vulnérabilité; typecheck; 5 fichiers / 82 tests; build). Le test app-specific de publicView couvre les sept champs secrets du lien et du PIN.
+- PR #7 est ouverte et non fusionnée; main reste à 82b4d247b388ce9fb00039ab4f562b45e8fe5cf8. Aucun déploiement n'est prouvé.
+- Le fetch public frais du 2026-12-14 n'a pas produit de réponse HTTP/DNS exploitable (hôte inaccessible / invalid_url). La dernière preuve directe disponible (2026-12-09) disait DNS non résolu et aucune ressource Coolify.
+- **Prochaine priorité exacte :** étape propriétaire/ops — réviser et fusionner PR #7 (elle contient #5 et #6), puis provisionner l'application Coolify + PostgreSQL 16 et le DNS tr4cker.on2go.ca; configurer les variables runtime uniquement dans Coolify. Vérifier /api/health, storageMode=postgres et missing=[].
+- Après le déploiement : configurer le portail Clover EB2EPCWEJBZ82 (Site URL, callback OAuth, webhook + code, O/P/A, EULA et Privacy URL), puis accepter le flux sur un marchand autorisé. RNVTBYMCKXEJ1 reste en lecture seule.
+- Aucun geste de production, DNS, portail Clover, marchand, paiement ou message externe n'a été effectué dans cette relève.
 ## À faire
 
 1. **Fusionner les PR** (Matt) : #5 (audit), #6 (code de remise), puis #7 (`feat/clover-order-sync-and-tips`) qui contient les deux. Fusionner seulement la dernière fusionne aussi #5 et #6.
