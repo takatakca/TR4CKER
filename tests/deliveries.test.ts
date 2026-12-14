@@ -1,6 +1,6 @@
 // TR4CKER: private links, courier steps and position, recipient PIN, review routing, Food Hub orders, sweep.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { byToken, cancelDelivery, courierUpdate, createDelivery, fromFoodHub, leaveFeedback, listDeliveries, recipientPinForCustomer, saveSettings, sweep } from '@/lib/domain/deliveries';
+import { byToken, cancelDelivery, courierUpdate, createDelivery, fromFoodHub, leaveFeedback, listDeliveries, publicView, recipientPinForCustomer, saveSettings, sweep } from '@/lib/domain/deliveries';
 import { getStore } from '@/lib/core/store';
 import { connect, fakeClover, MID } from './helpers';
 
@@ -23,6 +23,21 @@ describe('deliveries', () => {
     expect(JSON.stringify(await getStore().list('deliveries'))).not.toContain(r.courierToken.split('.')[1]);
     expect(JSON.stringify(await getStore().list('deliveries'))).not.toContain(await recipientPinForCustomer(r.trackToken));
     delete process.env.TOKEN_ENCRYPTION_KEY;
+  });
+
+  it('merchant delivery views omit every stored link secret and recipient PIN secret', async () => {
+    const r = await make();
+    const view = publicView(r.delivery, 'https://tr4cker.on2go.ca');
+    const secrets = [
+      'courierHash', 'trackHash', 'courierSealed', 'trackSealed',
+      'recipientPinHash', 'recipientPinSalt', 'recipientPinSealed',
+    ] as const;
+    for (const key of secrets) {
+      expect(view).not.toHaveProperty(key);
+      expect(JSON.stringify(view)).not.toContain(r.delivery[key]);
+    }
+    expect(view.links.courier).toBe(`https://tr4cker.on2go.ca/c/${r.courierToken}`);
+    expect(view.links.track).toBe(`https://tr4cker.on2go.ca/t/${r.trackToken}`);
   });
 
   it('recipient PIN is visible only through the customer link and required to complete a new delivery', async () => {
