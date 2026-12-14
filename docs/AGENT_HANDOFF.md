@@ -1,7 +1,15 @@
 # TR4CKER — passation entre agents
 
-Dernière passation : 2026-12-09, Taktak (Claude, Claude Code).
+Dernière passation : 2026-12-14, ChatGPT GPT-6.2.
 
+## État de la relève du 2026-12-14
+
+- Ne pas refaire la PR #7 : elle est déjà ouverte sur feat/clover-order-sync-and-tips. HEAD vérifié après les changements de cette relève : a9c9e7801588e56f24790c666593ce3920b68fb1; main : 82b4d247b388ce9fb00039ab4f562b45e8fe5cf8.
+- CI exacte du HEAD : run 49302107226 réussi; npm audit --omit=dev = 0 vulnérabilité; typecheck, 5 fichiers / 82 tests et build réussis.
+- Cette relève a ajouté une régression de sécurité sur publicView (aucun courierHash/trackHash/courierSealed/trackSealed/recipientPinHash/recipientPinSalt/recipientPinSealed dans la vue marchand) et un audit de dépendances de production au workflow.
+- Production non certifiée : la tentative de fetch publique fraîche n'a pas obtenu de réponse HTTP exploitable. Dernière preuve directe disponible, 2026-12-09 : sous-domaine DNS non résolu et aucune app Coolify constatée. Ne pas présenter cette ancienne preuve comme un contrôle DNS frais.
+- Prochaine étape : propriétaire/opérateur doit réviser/fusionner PR #7 (inclut #5 et #6), créer/relier Coolify + PostgreSQL 16, configurer DNS et secrets runtime; ensuite seulement vérifier /api/health, les routes et le SHA live, puis configurer le portail Clover et effectuer l'acceptation sur un marchand autorisé.
+- Interdiction maintenue : aucun accès en écriture au marchand RNVTBYMCKXEJ1; aucun secret dans Git; aucune simulation GPS; pas de courriel/SMS, achat, action Clover, paiement ou changement de compte.
 ## Lire d'abord
 
 1. `AGENTS.md` (règles, kit commun identique dans les neuf dépôts, marchand `RNVTBYMCKXEJ1` en lecture seule).
