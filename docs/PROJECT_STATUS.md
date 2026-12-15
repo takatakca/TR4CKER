@@ -89,3 +89,21 @@ Ajout seulement : rien de ce qui précède n'est modifié. Repris par-dessus la 
 - Après le déploiement : vérification LIVE selon `docs/DEPLOYMENT.md` › « Contrôle après mise en ligne ».
 
 Aucun courriel (règle du 2026-12-11 : notes signées seulement), aucun envoi externe, aucun achat, aucune fusion, aucun déploiement, aucune écriture marchand ou Clover dans cette relève.
+
+
+## Relève du 2026-12-15 — Taktak (Claude, Claude Code)
+
+Ajout seulement.
+
+- **AVANT** — relu : `WORKLOG.md`, ce fichier, `docs/TASK_QUEUE.md`, PR #5 à #8, CI, Drive (dossier « tr4cker », notes du 2026-12-06 et du 2026-12-09, note CH4T du 2026-12-15 sur la coordination des neuf apps).
+- **PENDANT** —
+  - CI du HEAD `597a702` : run 49453792555, job `verify` = success (2026-12-15 03:18 UTC). Aucun code changé depuis le parcours téléphone rejoué sur `a6603b5` (seulement des notes).
+  - Production, 2026-12-15 23:15 UTC : `tr4cker.on2go.ca` ne résout toujours pas; `on2go.ca` → 31.220.96.134. Pas LIVE.
+  - **PR #8** (brouillon, Codex, `fix/suite-postgres-init-20261215`) : correctif du kit commun pour réessayer la première connexion PostgreSQL, coordonné avec les neuf apps; passe aussi à `next 16.4.6`. Lue, non modifiée. Aucune CI sur sa branche (le workflow n'existe que sur les branches de #6 et #7).
+  - Combinaison #7 + #8 sur une branche locale jetable (non poussée) : conflits seulement dans `WORKLOG.md` et `package.json`.
+    - `package.json` : mêmes versions des deux côtés, seul l'ordre des clés diffère → garder l'un ou l'autre.
+    - `WORKLOG.md` : **ne pas prendre la résolution automatique** (elle place la ligne de #8 au-dessus de l'en-tête et duplique trois lignes de novembre). Mettre la ligne du 2026-12-15 de #8 en tête, juste sous l'en-tête; résultat : 11 lignes uniques.
+    - Résultat combiné : `npm ci` OK, `npm audit --omit=dev` 0 vulnérabilité, typecheck OK, 6 fichiers / 85 tests OK, build OK.
+- **APRÈS** — rien d'autre à coder dans TR4CKER sans Matt. Gestes de Matt : la liste de la relève du 2026-12-14 (soir) ci-dessus, plus la décision de fusionner #8 en même temps que les huit autres dépôts (coordination CH4T #7). Ordre conseillé : #7 (contient #5 et #6), puis #8.
+
+Aucun courriel, aucun envoi externe, aucun achat, aucune fusion, aucun déploiement, aucune écriture marchand ou Clover.

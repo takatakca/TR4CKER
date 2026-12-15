@@ -35,3 +35,8 @@ Commande Clover liée, pourboires Premium, prénom du livreur, pages publiques F
 ## Reprise — 2026-12-14 (soir), Taktak (Claude)
 
 Ajout seulement. Code, CI et parcours local revérifiés sur `a6603b5`; production toujours sans DNS au 2026-12-15 03:15 UTC. La liste exacte des gestes de Matt est dans `docs/PROJECT_STATUS.md` › « Relève du 2026-12-14 (soir) ». Prochaine tâche d'agent possible sans Matt : le changement du kit commun dans les neuf dépôts en une seule session.
+
+
+## Reprise — 2026-12-15, Taktak (Claude)
+
+Ajout seulement. PR #8 (kit commun, PostgreSQL) se combine proprement avec #7 si le conflit de `WORKLOG.md` est résolu à la main (voir `docs/PROJECT_STATUS.md` › « Relève du 2026-12-15 »). Ordre conseillé : #7 puis #8. Production toujours sans DNS au 2026-12-15 23:15 UTC.
