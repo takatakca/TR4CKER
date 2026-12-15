@@ -30,3 +30,8 @@ Mis à jour le 2026-12-09 par Taktak. Le plus urgent en haut. « Qui » = qui pe
 ## Fait (2026-12-09)
 
 Commande Clover liée, pourboires Premium, prénom du livreur, pages publiques FR/EN/ES + Loi 25 + bulle d'aide, politique FR/EN, effacement à 30 jours, API sans données de code, Next.js 16.4.6.
+
+
+## Reprise — 2026-12-14 (soir), Taktak (Claude)
+
+Ajout seulement. Code, CI et parcours local revérifiés sur `a6603b5`; production toujours sans DNS au 2026-12-15 03:15 UTC. La liste exacte des gestes de Matt est dans `docs/PROJECT_STATUS.md` › « Relève du 2026-12-14 (soir) ». Prochaine tâche d'agent possible sans Matt : le changement du kit commun dans les neuf dépôts en une seule session.
