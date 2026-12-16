@@ -1,16 +1,28 @@
 'use client';
 
-// The courier's page: two big buttons; while on the way, the phone shares its position every 20 s (with permission).
+// The courier's page: pickup, live location and recipient PIN-verified handoff.
+// 2026-12-07: French, English or Spanish (chosen at the top of the page), the courier's optional first name at pickup
+// (so the restaurant can add up tips per courier), what the location is used for before it is shared (Law 25), and the
+// payment left to collect at the door when the linked Clover order is not paid.
 import { useEffect, useRef, useState } from 'react';
+import type { PLang } from '@/lib/domain/public-i18n';
 
-export function Courier({ token, label, initial, address }: { token: string; label: string; initial: string; address: string | null }) {
+const T = (lang: PLang, fr: string, en: string, es: string) => (lang === 'en' ? en : lang === 'es' ? es : fr);
+
+export function Courier({ token, label, initial, address, requiresPin = false, lang = 'fr', courierName = null, payment = null }: {
+  token: string; label: string; initial: string; address: string | null; requiresPin?: boolean;
+  lang?: PLang; courierName?: string | null; payment?: string | null;
+}) {
   const [status, setStatus] = useState(initial);
   const [msg, setMsg] = useState('');
+  const [pin, setPin] = useState('');
+  const [name, setName] = useState(courierName ?? '');
   const last = useRef(0);
-  async function send(action: string, extra: Record<string, number> = {}) {
+  const t = (fr: string, en: string, es: string) => T(lang, fr, en, es);
+  async function send(action: string, extra: Record<string, string | number> = {}) {
     const res = await fetch('/api/track/courier', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, action, ...extra }) }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
-    if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); } else setMsg(j.error ?? 'Réseau / Network');
+    if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); setPin(''); } else setMsg(j.error ?? t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
   }
   useEffect(() => {
     if (status !== 'picked_up' || !('geolocation' in navigator)) return;
@@ -18,18 +30,35 @@ export function Courier({ token, label, initial, address }: { token: string; lab
       if (Date.now() - last.current < 20_000) return;
       last.current = Date.now();
       void send('position', { lat: p.coords.latitude, lng: p.coords.longitude });
-    }, () => setMsg('Position non partagée / Location not shared'), { enableHighAccuracy: true, maximumAge: 15_000 });
+    }, () => setMsg(t('Position non partagée : le client ne voit pas le trajet.', 'Location not shared: the customer cannot see the trip.', 'Ubicación no compartida: el cliente no ve el trayecto.')), { enableHighAccuracy: true, maximumAge: 15_000 });
     return () => navigator.geolocation.clearWatch(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
+  const big = { width: '100%', minHeight: 72, fontSize: 24 };
   return (
-    <main>
+    <section>
       <h1>{label}</h1>
       {address && <p style={{ fontSize: 20 }}>{address} · <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer">Maps</a></p>}
-      <p className="muted">{status === 'created' ? 'À ramasser / To pick up' : status === 'picked_up' ? 'En route — position partagée / On the way — location shared' : status === 'delivered' ? 'Livrée / Delivered' : 'Annulée / Cancelled'}</p>
-      {status === 'created' && <button style={{ width: '100%', minHeight: 72, fontSize: 24 }} onClick={() => send('picked_up')}>Ramassée / Picked up</button>}
-      {status === 'picked_up' && <button style={{ width: '100%', minHeight: 72, fontSize: 24 }} onClick={() => send('delivered')}>Livrée / Delivered</button>}
+      <p className="muted">{status === 'created' ? t('À ramasser', 'To pick up', 'Por recoger') : status === 'picked_up' ? t('En route — position partagée', 'On the way — location shared', 'En camino — ubicación compartida') : status === 'delivered' ? t('Livrée', 'Delivered', 'Entregado') : t('Annulée', 'Cancelled', 'Cancelado')}</p>
+      {payment && status !== 'delivered' && status !== 'cancelled' && <p className="banner banner-info">{payment}</p>}
+      {status === 'created' && (
+        <>
+          <label style={{ display: 'block', margin: '12px 0' }}>{t('Votre prénom (facultatif, pour vos pourboires)', 'Your first name (optional, for your tips)', 'Su nombre (opcional, para sus propinas)')}
+            <input value={name} maxLength={30} autoComplete="given-name" onChange={(e) => setName(e.target.value)} style={{ display: 'block', width: '100%', minHeight: 48, fontSize: 18 }} />
+          </label>
+          <p className="muted small">{t('En touchant « Ramassée », la position de ce téléphone est envoyée au client toutes les 20 secondes, jusqu’à « Livrée », puis effacée.', 'When you tap “Picked up”, this phone’s position is sent to the customer every 20 seconds until “Delivered”, then erased.', 'Al tocar «Recogido», la ubicación de este teléfono se envía al cliente cada 20 segundos hasta «Entregado» y luego se borra.')}</p>
+          <button style={big} onClick={() => send('picked_up', name.trim() ? { courierName: name.trim() } : {})}>{t('Ramassée', 'Picked up', 'Recogido')}</button>
+        </>
+      )}
+      {status === 'picked_up' && (
+        <>
+          {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}
+            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
+          </label>}
+          <button style={big} disabled={requiresPin && pin.length !== 6} onClick={() => send('delivered', requiresPin ? { pin } : {})}>{t('Livrée', 'Delivered', 'Entregado')}</button>
+        </>
+      )}
       {msg && <p className="banner banner-warn">{msg}</p>}
-    </main>
+    </section>
   );
 }

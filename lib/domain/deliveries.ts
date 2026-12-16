@@ -1,26 +1,38 @@
 // TR4CKER — live tracking of the merchant's OWN deliveries.
-//  - A delivery is linked to a Clover order (or a Food Hub order). It has two private links:
-//      courier  /c/<token>  "Picked up" / "Delivered", and the phone shares its position while on the way;
-//      customer /t/<token>  status, last position while on the way, then "tip + review".
-//  - Tokens are "<delivery id>.<secret>"; only a hash of each secret is stored, plus a sealed copy so the merchant can
-//    show the links again. Positions are kept only while the delivery is on its way, then dropped (privacy).
-//  - Review routing: 4–5 stars → the merchant's Google review page; 1–3 → kept privately for the merchant.
-//  - Food Hub (TAKATAK Suite): a direct delivery order (own fleet) creates its delivery by itself.
+// Private courier/customer links; GPS positions are retained only while en route.
+// Recipient PIN: the customer sees a one-time six-digit handoff code on their private tracking page;
+// the courier must enter it to complete a new delivery. Only an HMAC and an encrypted copy are stored.
+// Clover order (2026-12-07): a delivery linked to a Clover order ID shows the order's payment state, total and tip, read
+// live from the merchant's Clover on creation, on Orders/Payments webhooks and when the courier marks it delivered.
+// The courier may give a first name on their link, so tips can be added up per courier (Premium).
 import crypto from 'node:crypto';
+import type { CloverEvent } from '../hooks';
 import { hmacHex, openSecret, randomToken, safeEqual, sealSecret } from '../core/crypto';
 import { getStore } from '../core/store';
+import { isCloverId, orderOfPayment, readOrder, type OrderInfo } from './clover-order';
 
 export type DStatus = 'created' | 'picked_up' | 'delivered' | 'cancelled';
 export interface Delivery {
   id: string; label: string; orderRef: string | null; source: 'manual' | 'foodhub'; customerFirstName: string | null; address: string | null;
   status: DStatus; createdAt: string; pickedUpAt: string | null; deliveredAt: string | null;
   courierHash: string; trackHash: string; courierSealed: string; trackSealed: string;
+  recipientPinHash: string; recipientPinSalt: string; recipientPinSealed: string; recipientPinFailedAttempts: number; recipientPinLockedUntil: string | null;
   lastPos: { lat: number; lng: number; at: string } | null; rating: number | null; feedback: string | null;
+  /** First name the courier gave on their link (optional; older deliveries have none). */
+  courierName?: string | null;
+  /** The linked Clover order as last read (optional; null when no Clover order ID or Clover never answered). */
+  clover?: OrderInfo | null;
 }
 export interface TrackerSettings { googleReviewUrl: string | null }
 export const DELIVERIES = 'deliveries';
 const key = (mid: string) => `m:${mid}:tracker:settings`;
 const h = (s: string) => hmacHex('tr4cker-token', s);
+const pinHash = (s: string, salt: string) => crypto.scryptSync(s, salt, 32).toString('hex');
+/** Days the customer's first name and address are kept after the delivery ended (Law 25). */
+export const CUSTOMER_KEEP_DAYS = 30;
+const orderKey = (mid: string, orderId: string) => `m:${mid}:tracker:order:${orderId}`;
+/** A first name: letters, spaces, apostrophes and dashes, 30 characters at most. */
+export const cleanName = (v: unknown) => String(v ?? '').normalize('NFC').replace(/[^\p{L}\p{M} '’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30) || null;
 
 export async function getSettings(mid: string): Promise<TrackerSettings> {
   return { googleReviewUrl: null, ...((await getStore().getKv<TrackerSettings>(key(mid))) ?? {}) };
@@ -36,16 +48,30 @@ export async function createDelivery(mid: string, input: { label?: unknown; orde
   const label = String(input.label ?? '').trim().slice(0, 40);
   if (!label) return { ok: false, error: 'Give the delivery a label (order number).' };
   const id = input.id ?? crypto.randomUUID();
-  const c = randomToken(18); const t = randomToken(18);
+  const c = randomToken(18); const t = randomToken(18); const recipientPin = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0'); const recipientPinSalt = randomToken(16);
   const d: Delivery = {
     id, label, orderRef: input.orderRef ? String(input.orderRef).slice(0, 40) : null, source: input.source ?? 'manual',
     customerFirstName: input.customerFirstName ? String(input.customerFirstName).trim().slice(0, 30) : null,
     address: input.address ? String(input.address).trim().slice(0, 200) : null,
     status: 'created', createdAt: new Date().toISOString(), pickedUpAt: null, deliveredAt: null,
-    courierHash: h(c), trackHash: h(t), courierSealed: sealSecret(c), trackSealed: sealSecret(t), lastPos: null, rating: null, feedback: null,
+    courierHash: h(c), trackHash: h(t), courierSealed: sealSecret(c), trackSealed: sealSecret(t),
+    recipientPinHash: pinHash(recipientPin, recipientPinSalt), recipientPinSalt, recipientPinSealed: sealSecret(recipientPin), recipientPinFailedAttempts: 0, recipientPinLockedUntil: null,
+    lastPos: null, rating: null, feedback: null, courierName: null, clover: null,
   };
   await getStore().put(DELIVERIES, id, mid, d, d.createdAt);
-  return { ok: true, delivery: d, courierToken: `${id}.${c}`, trackToken: `${id}.${t}` };
+  let out = d;
+  if (isCloverId(d.orderRef)) {
+    await getStore().setKv(orderKey(mid, d.orderRef), { deliveryId: id });
+    out = (await syncDeliveryOrder(mid, id).catch(() => null)) ?? d;
+  }
+  return { ok: true, delivery: out, courierToken: `${id}.${c}`, trackToken: `${id}.${t}` };
+}
+
+/** Resolve the recipient's one-time handoff PIN from the private customer tracking link. */
+export async function recipientPinForCustomer(token: string): Promise<string | null> {
+  const f = await byToken(token, 'track');
+  if (!f || f.d.status === 'delivered' || f.d.status === 'cancelled' || !f.d.recipientPinSealed) return null;
+  return openSecret(f.d.recipientPinSealed);
 }
 
 /** The delivery behind a link (courier or customer), or null. */
@@ -65,7 +91,7 @@ export function links(d: Delivery, base: string): { courier: string | null; trac
 
 const save = (mid: string, d: Delivery) => getStore().put(DELIVERIES, d.id, mid, d, d.createdAt);
 
-export async function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
+export async function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
   const f = await byToken(token, 'courier');
   if (!f) return { ok: false, error: 'Unknown link.', status: 404 };
   const d = { ...f.d };
@@ -74,21 +100,40 @@ export async function courierUpdate(token: string, action: 'picked_up' | 'delive
   if (action === 'position') {
     const lat = Number(pos?.lat); const lng = Number(pos?.lng);
     if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return { ok: false, error: 'Bad position.' };
-    if (d.status !== 'picked_up') return { ok: true, status: d.status }; // position only while on the way
+    if (d.status !== 'picked_up') return { ok: true, status: d.status };
     d.lastPos = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: now };
   } else if (action === 'picked_up') {
     d.status = 'picked_up'; d.pickedUpAt = d.pickedUpAt ?? now;
+    d.courierName = d.courierName ?? cleanName(extra.courierName);
   } else {
-    d.status = 'delivered'; d.deliveredAt = now; d.lastPos = null; // no more position once delivered
+    // Existing legacy records without a PIN remain completable; every new delivery requires it.
+    if (d.recipientPinHash) {
+      const lockedUntil = d.recipientPinLockedUntil ? Date.parse(d.recipientPinLockedUntil) : 0;
+      if (lockedUntil > Date.now()) return { ok: false, error: 'Too many incorrect PIN attempts. Try again in 15 minutes.', status: 429 };
+      if (!safeEqual(d.recipientPinHash, pinHash(String(verificationPin ?? ''), d.recipientPinSalt ?? 'legacy-missing-salt'))) {
+        const attempts = d.recipientPinFailedAttempts ?? 0;
+        d.recipientPinFailedAttempts = attempts + 1;
+        if (d.recipientPinFailedAttempts >= 5) {
+          d.recipientPinFailedAttempts = 0;
+          d.recipientPinLockedUntil = new Date(Date.now() + 15 * 60_000).toISOString();
+        }
+        await save(f.merchantId, d);
+        return { ok: false, error: d.recipientPinLockedUntil ? 'Too many incorrect PIN attempts. Try again in 15 minutes.' : 'Incorrect PIN. Check the customer tracking page and try again.', status: d.recipientPinLockedUntil ? 429 : 400 };
+      }
+    }
+    d.status = 'delivered'; d.deliveredAt = now; d.lastPos = null;
+    d.recipientPinHash = ''; d.recipientPinSalt = ''; d.recipientPinSealed = ''; d.recipientPinFailedAttempts = 0; d.recipientPinLockedUntil = null;
   }
   await save(f.merchantId, d);
+  // The customer may have added a tip in Clover at the door: read the order again, without making the courier wait.
+  if (d.status === 'delivered' && isCloverId(d.orderRef)) void syncDeliveryOrder(f.merchantId, d.id).catch(() => null);
   return { ok: true, status: d.status };
 }
 
 export async function cancelDelivery(mid: string, id: string): Promise<boolean> {
   const doc = await getStore().get<Delivery>(DELIVERIES, id);
   if (!doc || doc.merchantId !== mid || doc.data.status === 'delivered') return false;
-  await save(mid, { ...doc.data, status: 'cancelled', lastPos: null });
+  await save(mid, { ...doc.data, status: 'cancelled', lastPos: null, recipientPinHash: '', recipientPinSalt: '', recipientPinSealed: '', recipientPinFailedAttempts: 0, recipientPinLockedUntil: null });
   return true;
 }
 
@@ -112,22 +157,88 @@ export async function listDeliveries(mid: string, hours = 24): Promise<Delivery[
 export async function fromFoodHub(order: any): Promise<boolean> {
   const mid = order?.cloverMerchantId;
   if (!mid || order?.fulfillment !== 'delivery' || !order?.orderId) return false;
-  if (!['direct', 'phone', 'storefront', 'website'].includes(String(order.channel))) return false; // platform couriers have their own tracking
+  if (!['direct', 'phone', 'storefront', 'website'].includes(String(order.channel))) return false;
   if (!(await getStore().claim(`m:${mid}:tracker:fh:${order.orderId}`, Date.now()))) return false;
   const r = await createDelivery(String(mid), { label: String(order.displayId ?? order.orderId).slice(0, 40), orderRef: order.cloverOrderId ?? order.orderId, source: 'foodhub' });
   return r.ok;
 }
 
-/** /api/cron: positions of deliveries still "on the way" for over 6 hours are dropped; links stop working 48 h after the end. */
+/** /api/cron: positions over 6 h are dropped; ended delivery links and recipient PINs expire after 48 h. */
 export async function sweep(now = Date.now()): Promise<{ cleared: number }> {
   let cleared = 0;
   for (const doc of await getStore().list<Delivery>(DELIVERIES, { since: new Date(now - 7 * 86400_000).toISOString(), limit: 10_000 })) {
     const d = doc.data;
     const ended = d.deliveredAt ?? (d.status === 'cancelled' ? d.createdAt : null);
     if (d.lastPos && now - Date.parse(d.lastPos.at) > 6 * 3600_000) { await getStore().put(DELIVERIES, d.id, doc.merchantId, { ...d, lastPos: null }, d.createdAt); cleared++; }
-    else if (ended && now - Date.parse(ended) > 48 * 3600_000 && (d.courierSealed || d.trackSealed)) {
-      await getStore().put(DELIVERIES, d.id, doc.merchantId, { ...d, courierHash: '', trackHash: '', courierSealed: '', trackSealed: '' }, d.createdAt); cleared++;
+    else if (ended && now - Date.parse(ended) > 48 * 3600_000 && (d.courierSealed || d.trackSealed || d.recipientPinSealed)) {
+      await getStore().put(DELIVERIES, d.id, doc.merchantId, { ...d, courierHash: '', trackHash: '', courierSealed: '', trackSealed: '', recipientPinHash: '', recipientPinSalt: '', recipientPinSealed: '', recipientPinFailedAttempts: 0, recipientPinLockedUntil: null }, d.createdAt); cleared++;
+    }
+  }
+  // Law 25 (2026-12-07): the customer's first name and address are erased 30 days after the delivery ended; the delivery
+  // itself (number, times, courier, Clover amounts, rating) stays for the merchant's reports.
+  for (const doc of await getStore().list<Delivery>(DELIVERIES, { since: new Date(now - 60 * 86400_000).toISOString(), until: new Date(now - 30 * 86400_000).toISOString(), limit: 10_000 })) {
+    const d = doc.data;
+    const ended = d.deliveredAt ?? (d.status === 'cancelled' ? d.createdAt : null);
+    if (ended && now - Date.parse(ended) > CUSTOMER_KEEP_DAYS * 86400_000 && (d.customerFirstName || d.address)) {
+      await getStore().put(DELIVERIES, d.id, doc.merchantId, { ...d, customerFirstName: null, address: null }, d.createdAt); cleared++;
     }
   }
   return { cleared };
+}
+
+/** Read the delivery's Clover order again and keep it on the delivery. Returns the delivery, or null if nothing changed. */
+export async function syncDeliveryOrder(mid: string, id: string): Promise<Delivery | null> {
+  const doc = await getStore().get<Delivery>(DELIVERIES, id);
+  if (!doc || doc.merchantId !== mid || !isCloverId(doc.data.orderRef)) return null;
+  const info = await readOrder(mid, doc.data.orderRef);
+  if (!info) return null; // Clover did not answer: keep the last known state
+  const fresh = (await getStore().get<Delivery>(DELIVERIES, id))?.data ?? doc.data; // courier may have moved on meanwhile
+  const d = { ...fresh, clover: info };
+  await save(mid, d);
+  return d;
+}
+
+/** Clover webhooks (Orders O, Payments P): refresh the delivery linked to that order, if there is one. */
+export async function onCloverOrderEvent(e: CloverEvent): Promise<boolean> {
+  let orderId: string | null = null;
+  if (e.prefix === 'O') orderId = isCloverId(e.objectId) ? e.objectId : null;
+  else if (e.prefix === 'P' && e.type !== 'DELETE') orderId = await orderOfPayment(e.merchantId, e.objectId);
+  if (!orderId) return false;
+  const link = await getStore().getKv<{ deliveryId: string }>(orderKey(e.merchantId, orderId));
+  if (!link?.deliveryId) return false;
+  return !!(await syncDeliveryOrder(e.merchantId, link.deliveryId));
+}
+
+export interface TipsReport {
+  days: number; totalCents: number; tippedDeliveries: number; deliveries: number;
+  byCourier: Array<{ name: string | null; tipsCents: number; tipped: number; deliveries: number }>;
+  rows: Delivery[];
+}
+
+/** Tips taken in Clover on the orders of the period's delivered deliveries, per courier and per delivery (Premium). */
+export async function tipsReport(mid: string, days: number): Promise<TipsReport> {
+  const done = (await listDeliveries(mid, days * 24)).filter((d) => d.status === 'delivered');
+  const by = new Map<string, { name: string | null; tipsCents: number; tipped: number; deliveries: number }>();
+  for (const d of done) {
+    const name = d.courierName ?? null;
+    const k = (name ?? '').toLocaleLowerCase('fr-CA');
+    const row = by.get(k) ?? { name, tipsCents: 0, tipped: 0, deliveries: 0 };
+    if (name && row.name === row.name?.toLocaleLowerCase('fr-CA') && name !== name.toLocaleLowerCase('fr-CA')) row.name = name; // show « Karim » over « karim »
+    const tip = d.clover?.tipCents ?? 0;
+    row.deliveries++; row.tipsCents += tip; if (tip > 0) row.tipped++;
+    by.set(k, row);
+  }
+  const rows = done.filter((d) => (d.clover?.tipCents ?? 0) > 0);
+  return {
+    days, deliveries: done.length, tippedDeliveries: rows.length,
+    totalCents: rows.reduce((t, d) => t + (d.clover?.tipCents ?? 0), 0),
+    byCourier: [...by.values()].sort((a, b) => b.tipsCents - a.tipsCents || b.deliveries - a.deliveries),
+    rows,
+  };
+}
+
+/** What the merchant's dashboard and dispatch stations may see of a delivery: never link secrets or PIN material. */
+export function publicView(d: Delivery, base: string) {
+  const { courierHash: _a, trackHash: _b, courierSealed: _c, trackSealed: _d, recipientPinHash: _e, recipientPinSalt: _f, recipientPinSealed: _g, ...rest } = d;
+  return { ...rest, courierName: d.courierName ?? null, clover: d.clover ?? null, links: links(d, base) };
 }

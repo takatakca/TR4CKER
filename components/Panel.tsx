@@ -1,12 +1,13 @@
 import { cloverConfig } from '@/lib/clover/config';
-import { pick } from '@/lib/core/i18n';
+import { tierAtLeast } from '@/lib/app';
+import { money, pick, type Lang } from '@/lib/core/i18n';
 import type { PageCtx } from '@/lib/core/page';
-import { getSettings, links, listDeliveries, type Delivery } from '@/lib/domain/deliveries';
+import { getSettings, links, listDeliveries, tipsReport, type Delivery } from '@/lib/domain/deliveries';
 import { ApiForm } from './ApiForm';
 import { RevokeButton } from './RevokeButton';
 import { Badge, Card, Empty, Stat } from './ui';
 
-// TR4CKER screens (lib/domain `sections`): deliveries in progress, new delivery, history, reviews (Premium).
+// TR4CKER screens (lib/domain `sections`): deliveries in progress, new delivery, history, tips and reviews (Premium).
 const STATUS: Record<string, [string, string, 'plain' | 'brand' | 'ok' | 'warn']> = {
   created: ['À ramasser', 'To pick up', 'plain'], picked_up: ['En route', 'On the way', 'brand'], delivered: ['Livrée', 'Delivered', 'ok'], cancelled: ['Annulée', 'Cancelled', 'warn'],
 };
@@ -16,9 +17,28 @@ export async function Panel({ ctx, section, query }: { ctx: PageCtx; section: st
     case '': return <InProgress ctx={ctx} />;
     case 'new': return <NewDelivery ctx={ctx} />;
     case 'deliveries': return <History ctx={ctx} days={query?.days === '7' ? 7 : 1} />;
+    case 'tips': return <Tips ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} />;
     case 'reviews': return <Reviews ctx={ctx} />;
     default: return null;
   }
+}
+
+// The linked Clover order as last read: paid, to collect at the door, refunded… (Orders/Payments Read).
+const PAY: Record<string, [string, string, 'plain' | 'brand' | 'ok' | 'warn' | 'stop']> = {
+  PAID: ['Payée', 'Paid', 'ok'], OPEN: ['À encaisser', 'To collect', 'warn'], PARTIALLY_PAID: ['Partiellement payée', 'Partly paid', 'warn'],
+  REFUNDED: ['Remboursée', 'Refunded', 'stop'], PARTIALLY_REFUNDED: ['Remboursée en partie', 'Partly refunded', 'warn'],
+};
+export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; showTip: boolean }) {
+  const o = d.clover;
+  if (!o) return <span className="muted">{d.orderRef ? pick(lang, 'Non lue', 'Not read') : '—'}</span>;
+  if (o.missing) return <Badge tone="stop">{pick(lang, 'Introuvable dans Clover', 'Not found in Clover')}</Badge>;
+  const [fr, en, tone] = PAY[o.paymentState ?? ''] ?? [o.paymentState ?? '—', o.paymentState ?? '—', 'plain'];
+  return (
+    <>
+      <Badge tone={tone}>{pick(lang, fr, en)}</Badge>
+      {o.totalCents !== null && <div className="muted small">{money(o.totalCents, lang)}{showTip && o.tipCents > 0 ? ` · ${pick(lang, 'pourboire', 'tip')} ${money(o.tipCents, lang)}` : ''}</div>}
+    </>
+  );
 }
 
 function Table({ ctx, list, actions }: { ctx: PageCtx; list: Delivery[]; actions: boolean }) {
@@ -28,7 +48,7 @@ function Table({ ctx, list, actions }: { ctx: PageCtx; list: Delivery[]; actions
   const can = actions && ctx.can('deliveries.manage');
   return (
     <div className="table-wrap"><table>
-      <thead><tr><th>#</th><th>{pick(lang, 'Client', 'Customer')}</th><th>{pick(lang, 'État', 'Status')}</th><th>{pick(lang, 'Créée', 'Created')}</th><th>{pick(lang, 'Liens', 'Links')}</th><th>{pick(lang, 'Avis', 'Review')}</th><th /></tr></thead>
+      <thead><tr><th>#</th><th>{pick(lang, 'Client', 'Customer')}</th><th>{pick(lang, 'État', 'Status')}</th><th>Clover</th><th>{pick(lang, 'Créée', 'Created')}</th><th>{pick(lang, 'Liens', 'Links')}</th><th>{pick(lang, 'Avis', 'Review')}</th><th /></tr></thead>
       <tbody>{list.map((d) => {
         const l = links(d, base);
         const [fr, en, tone] = STATUS[d.status];
@@ -36,7 +56,8 @@ function Table({ ctx, list, actions }: { ctx: PageCtx; list: Delivery[]; actions
           <tr key={d.id}>
             <td><strong>{d.label}</strong>{d.source === 'foodhub' && <div className="muted small">Food Hub</div>}</td>
             <td>{d.customerFirstName ?? '—'}{d.address && <div className="muted small">{d.address}</div>}</td>
-            <td><Badge tone={tone}>{pick(lang, fr, en)}</Badge></td>
+            <td><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur', 'Courier')} : {d.courierName}</div>}</td>
+            <td><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></td>
             <td className="nowrap">{time(d.createdAt)}</td>
             <td>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'livreur', 'courier')}</a>} {l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'client', 'customer')}</a>}</td>
             <td>{d.rating ? `${'★'.repeat(d.rating)}${d.feedback ? ` — ${d.feedback}` : ''}` : '—'}</td>
@@ -74,7 +95,7 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
     <Card title={pick(lang, 'Nouvelle livraison', 'New delivery')} icon="plus" sub={pick(lang, 'Envoyez le premier lien au livreur, le second au client. Aucun téléphone n’est gardé.', 'Send the first link to the courier, the second to the customer. No phone number is kept.')}>
       <ApiForm action="/api/deliveries" lang={lang} fields={[
         { name: 'label', label: pick(lang, 'Numéro de commande', 'Order number'), required: true },
-        { name: 'orderRef', label: pick(lang, 'ID commande Clover (facultatif)', 'Clover order ID (optional)') },
+        { name: 'orderRef', label: pick(lang, 'ID commande Clover (facultatif : état de paiement, montant et pourboire lus dans Clover)', 'Clover order ID (optional: payment state, amount and tip read from Clover)') },
         { name: 'customerFirstName', label: pick(lang, 'Prénom du client', 'Customer first name') },
         { name: 'address', label: pick(lang, 'Adresse', 'Address') },
       ]} submit={pick(lang, 'Créer les liens', 'Create the links')}
@@ -91,6 +112,36 @@ async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 }) {
       right={<div className="row"><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a></div>}>
       {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : <Table ctx={ctx} list={list} actions />}
     </Card>
+  );
+}
+
+async function Tips({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
+  const { lang, merchantId } = ctx;
+  const r = await tipsReport(merchantId!, days);
+  const period = days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`);
+  return (
+    <>
+      <div className="row" style={{ marginBottom: 16 }}>
+        {([1, 7, 30] as const).map((n) => <a key={n} className={`btn${days === n ? '' : ' ghost'}`} href={n === 1 ? '/app/tips' : `/app/tips?days=${n}`}>{n === 1 ? '24 h' : `${n} ${pick(lang, 'jours', 'days')}`}</a>)}
+      </div>
+      <div className="grid">
+        <Stat label={pick(lang, 'Pourboires', 'Tips')} value={money(r.totalCents, lang)} note={period} />
+        <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={r.deliveries} />
+        <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={r.tippedDeliveries} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
+      </div>
+      <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link. Tips come from the order’s payments in Clover.')}>
+        {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période.', 'No delivered delivery in the period.')}</Empty> : (
+          <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livreur', 'Courier')}</th><th>{pick(lang, 'Livraisons', 'Deliveries')}</th><th>{pick(lang, 'Avec pourboire', 'With a tip')}</th><th className="right">{pick(lang, 'Pourboires', 'Tips')}</th></tr></thead>
+            <tbody>{r.byCourier.map((c) => <tr key={c.name ?? '—'}><td>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}</td><td>{c.deliveries}</td><td>{c.tipped}</td><td className="right">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
+        )}
+      </Card>
+      <Card title={pick(lang, 'Par livraison', 'Per delivery')} icon="list">
+        {r.rows.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun pourboire lu dans Clover sur la période. Seules les livraisons liées à un ID de commande Clover en ont.', 'No tip read from Clover in the period. Only deliveries linked to a Clover order ID have one.')}</Empty> : (
+          <div className="table-wrap"><table><thead><tr><th>#</th><th>{pick(lang, 'Livreur', 'Courier')}</th><th>{pick(lang, 'Livrée', 'Delivered')}</th><th className="right">{pick(lang, 'Commande', 'Order')}</th><th className="right">{pick(lang, 'Pourboire', 'Tip')}</th></tr></thead>
+            <tbody>{r.rows.map((d) => <tr key={d.id}><td>{d.label}</td><td>{d.courierName ?? '—'}</td><td className="nowrap">{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—'}</td><td className="right">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
+        )}
+      </Card>
+    </>
   );
 }
 
