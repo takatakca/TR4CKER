@@ -81,7 +81,16 @@ Installer l'app sur le marchand de test → l'ouvrir depuis le tableau de bord C
 
 ### 5.5 Ce qui reste (code)
 
-Voir `README.md` › « État du code ».
+Voir `README.md` › « État du code » et `docs/TASK_QUEUE.md`.
+
+### 5.6 Commande Clover et pourboires — ajouté 2026-12-09 (Taktak)
+
+- Aucune nouvelle variable. Les permissions déjà demandées suffisent : **Orders Read** et **Payments Read**.
+- Webhooks : garder **O** (Commandes) et **P** (Paiements) cochés — ce sont eux qui rafraîchissent l'état de paiement et le
+  pourboire d'une livraison liée. Sans webhooks, la commande est quand même relue à la création et à la livraison.
+- Next.js passe à 16.4.6 (correctifs de sécurité) : `npm ci` reconstruit l'image comme d'habitude.
+- Vérification LIVE après déploiement : créer une livraison avec un vrai ID de commande Clover (13 caractères) → la colonne
+  Clover affiche « À encaisser » ou « Payée » ; payer avec pourboire dans Clover → l'écran Pourboires le montre.
 
 ## 6. Tableau de bord premium, rôles et suite — ajouté 2026-10-29
 
