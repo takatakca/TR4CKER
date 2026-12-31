@@ -1,6 +1,10 @@
 import { matches, param, type Query } from '@/lib/domain/search';
 import { ListTools, type Choice } from './ListTools';
 import { PrintButton } from './PrintButton';
+import { FirstSteps, ScreenHelp, type Step } from './Guide';
+import { SCREEN_HELP } from '@/lib/domain/screen-help';
+import { getStore } from '@/lib/core/store';
+import { DELIVERIES } from '@/lib/domain/deliveries';
 import { appTimeZone } from '@/lib/core/time';
 import { cloverConfig } from '@/lib/clover/config';
 import { tierAtLeast } from '@/lib/app';
@@ -17,7 +21,12 @@ const STATUS: Record<string, [string, string, 'plain' | 'brand' | 'ok' | 'warn']
   created: ['À ramasser', 'To pick up', 'plain'], picked_up: ['En route', 'On the way', 'brand'], delivered: ['Livrée', 'Delivered', 'ok'], cancelled: ['Annulée', 'Cancelled', 'warn'],
 };
 
-export async function Panel({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
+export async function Panel(props: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
+  const lines = (SCREEN_HELP[props.section] ?? []).map(([fr, en]) => pick(props.ctx.lang, fr, en));
+  return <>{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /></>;
+}
+
+function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
   switch (section) {
     case '': return <InProgress ctx={ctx} query={query} />;
     case 'new': return <NewDelivery ctx={ctx} />;
@@ -68,6 +77,18 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
   );
 }
 
+/** First steps of a new store; the card leaves once a delivery has been handed over. */
+async function Start({ ctx }: { ctx: PageCtx }) {
+  const { lang, merchantId, tier } = ctx;
+  const [recent, settings] = await Promise.all([getStore().list<Delivery>(DELIVERIES, { merchantId: merchantId!, limit: 500 }), getSettings(merchantId!)]);
+  const steps: Step[] = [
+    { done: recent.length > 0, text: pick(lang, 'Créez votre première livraison', 'Create your first delivery'), href: '/app/new', go: pick(lang, 'Créer', 'Create') },
+    { done: recent.some((d) => d.data.status === 'delivered'), text: pick(lang, 'Envoyez les deux liens, puis faites confirmer la remise avec le code du client', 'Send both links, then confirm the handoff with the customer’s code') },
+  ];
+  if (tierAtLeast(tier, 'premium') && ctx.can('deliveries.settings')) steps.push({ done: !!settings.googleReviewUrl, optional: true, text: pick(lang, 'Ajoutez votre lien d’avis Google', 'Add your Google review link'), href: '/app/reviews', go: pick(lang, 'Ajouter', 'Add') });
+  return <FirstSteps lang={lang} steps={steps} />;
+}
+
 async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
   const { lang, merchantId } = ctx;
   const list = await listDeliveries(merchantId!);
@@ -77,6 +98,7 @@ async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
   const found = open.filter((d) => matches(q, d.label, d.customerFirstName, d.address, d.courierName) && (!status || d.status === status));
   return (
     <>
+      <Start ctx={ctx} />
       <div className="grid">
         <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={list.length} />
         <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={list.filter((d) => d.status === 'created').length} />
@@ -85,7 +107,7 @@ async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
       </div>
       {open.length > 0 && <ListTools lang={lang} path="/app" q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={open.length} choices={[statusChoice(lang, status, ['created', 'picked_up'])]} />}
       <Card title={pick(lang, 'En cours', 'In progress')} icon="truck" right={ctx.can('deliveries.manage') ? <a className="btn" href="/app/new">{pick(lang, 'Nouvelle livraison', 'New delivery')}</a> : undefined}>
-        {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours.', 'No delivery in progress.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found} actions />}
+        {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in progress. Create one with “New delivery”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found} actions />}
       </Card>
     </>
   );
@@ -126,7 +148,7 @@ async function History({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; q
     {list.length > 0 && <ListTools lang={lang} path="/app/deliveries" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={list.length} choices={[statusChoice(lang, status, ['created', 'picked_up', 'delivered', 'cancelled'])]} />}
     {list.length > 0 && <PrintButton label={pick(lang, 'Imprimer la liste', 'Print the list')} />}
     <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list">
-      {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found.slice(0, SHOWN)} actions proofs={proofs} />}
+      {list.length === 0 ? <Empty icon="truck">{days === 30 ? pick(lang, 'Aucune livraison sur 30 jours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in 30 days. Create one with “New delivery”.') : pick(lang, 'Aucune livraison sur la période. Essayez « 30 jours ».', 'No delivery in the period. Try “30 days”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found.slice(0, SHOWN)} actions proofs={proofs} />}
       {found.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${found.length} sont affichées. L’export comptable (forfait VIP) les donne toutes.`, `Showing the ${SHOWN} most recent of ${found.length}. The accounting export (VIP plan) has them all.`)}</p>}
     </Card>
     </>
@@ -161,7 +183,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
       </div>
       {r.deliveries > 0 && <ListTools lang={lang} path="/app/tips" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Livreur ou numéro', 'Courier or number')} found={tipped.length} total={r.rows.length} />}
       <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link. Tips come from the order’s payments in Clover.')}>
-        {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période.', 'No delivered delivery in the period.')}</Empty> : couriers.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
+        {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période. Les pourboires apparaissent après la remise.', 'No delivered delivery in the period. Tips show after the handoff.')}</Empty> : couriers.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livreur', 'Courier')}</th><th className="right">{pick(lang, 'Pourboires', 'Tips')}</th></tr></thead>
             <tbody>{couriers.map((c) => <tr key={c.name ?? '—'}><td style={{ overflowWrap: 'anywhere' }}>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${c.deliveries} livraison${c.deliveries > 1 ? 's' : ''}, ${c.tipped} avec pourboire`, `${c.deliveries} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${c.tipped} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
         )}
@@ -192,7 +214,7 @@ async function Reviews({ ctx, query }: { ctx: PageCtx; query?: Query }) {
       </Card>
       {rated.length > 0 && <ListTools lang={lang} path="/app/reviews" q={q} placeholder={pick(lang, 'Numéro, livreur ou commentaire', 'Number, courier or comment')} found={found.length} total={rated.length} choices={[{ name: 'note', label: pick(lang, 'Note', 'Rating'), value: note, options: [['', pick(lang, 'Toutes', 'All')], ['low', pick(lang, '1 à 3 étoiles', '1 to 3 stars')], ['high', pick(lang, '4 et 5 étoiles', '4 and 5 stars')]] }]} />}
       <Card title={pick(lang, 'Avis des 7 derniers jours', 'Reviews of the last 7 days')} icon="chat" right={<Badge>{rated.length}</Badge>}>
-        {rated.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun avis pour l’instant.', 'No review yet.')}</Empty> : found.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
+        {rated.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun avis pour l’instant. Le client peut en laisser un sur sa page de suivi après la remise.', 'No review yet. The customer can leave one on the tracking page after the handoff.')}</Empty> : found.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>#</th><th>{pick(lang, 'Note', 'Rating')}</th><th>{pick(lang, 'Commentaire (privé)', 'Comment (private)')}</th></tr></thead>
             <tbody>{found.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}</td><td>{'★'.repeat(d.rating ?? 0)}</td><td style={{ overflowWrap: 'anywhere' }}>{d.feedback ?? '—'}</td></tr>)}</tbody></table></div>
         )}
