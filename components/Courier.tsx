@@ -30,6 +30,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     const res = await fetch('/api/track/courier', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, action, ...extra }) }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
     if (tap) { sending.current = false; setBusy(false); }
+    if (res?.status === 409 && action !== 'position') { window.location.reload(); return; } // cancelled or done meanwhile: show what it is now
     if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); setPin(''); } else setMsg(res ? apiError(lang, j.error) : t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
   }
   // The button that changed the status disappears: move the focus to the new status instead of losing it.
@@ -50,7 +51,8 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
   return (
     <section>
       <h1>{label}</h1>
-      {address && <p style={{ fontSize: 20 }}>{address} · <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer">Maps</a></p>}
+      {/* The customer's address is only needed until the handoff. */}
+      {address && (status === 'created' || status === 'picked_up') && <p style={{ fontSize: 20 }}>{address} · <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer">Maps</a></p>}
       <p className="muted" ref={state} tabIndex={-1}>{status === 'created' ? t('À ramasser', 'To pick up', 'Por recoger') : status === 'picked_up' ? t('En route — position partagée', 'On the way — location shared', 'En camino — ubicación compartida') : status === 'delivered' ? t('Livrée', 'Delivered', 'Entregado') : t('Annulée', 'Cancelled', 'Cancelado')}</p>
       {payment && status !== 'delivered' && status !== 'cancelled' && <p className="banner banner-info">{payment}</p>}
       {status === 'created' && (

@@ -32,7 +32,7 @@ export default async function CourierPage({ params }: { params: Promise<{ token:
   const allowProof = merchantTier(await getMerchant(f.merchantId)) === 'vip';
   return (
     <PublicFrame lang={lang} back={safeBack(`/c/${token}`)} audience="courier" help={help}>
-      <Courier allowProof={allowProof} token={token} label={f.d.label} initial={f.d.status} address={f.d.address} requiresPin={!!f.d.recipientPinHash}
+      <Courier allowProof={allowProof} token={token} label={f.d.label} initial={f.d.status} address={f.d.status === 'created' || f.d.status === 'picked_up' ? f.d.address : null} requiresPin={!!f.d.recipientPinHash}
         lang={lang} courierName={f.d.courierName ?? null} payment={paymentLine(f.d.clover, lang, fmt)} />
     </PublicFrame>
   );
