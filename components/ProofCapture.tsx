@@ -4,12 +4,14 @@
 import { useRef, useState, type MutableRefObject, type PointerEvent } from 'react';
 import type { PLang } from '@/lib/domain/public-i18n';
 
+const MAX_BYTES = 195 * 1024;
 const T = (lang: PLang, fr: string, en: string, es: string) => (lang === 'en' ? en : lang === 'es' ? es : fr);
 
 export function ProofCapture({ lang, value }: { lang: PLang; value: MutableRefObject<{ signature?: string; photo?: string }> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [photoName, setPhotoName] = useState('');
+  const [photoError, setPhotoError] = useState(false);
   const t = (fr: string, en: string, es: string) => T(lang, fr, en, es);
 
   const point = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -33,14 +35,20 @@ export function ProofCapture({ lang, value }: { lang: PLang; value: MutableRefOb
     const c = canvas.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); delete value.current.signature;
   }
   async function photo(file: File | undefined) {
-    delete value.current.photo; setPhotoName('');
+    delete value.current.photo; setPhotoName(''); setPhotoError(false);
     if (!file) return;
     const img = await createImageBitmap(file).catch(() => null);
-    if (!img) return;
-    const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-    value.current.photo = c.toDataURL('image/jpeg', 0.6); setPhotoName(file.name);
+    if (!img) { setPhotoError(true); return; }
+    // Shrink until the server accepts it (200 KB): smaller side first, so a heavy photo never blocks the delivery.
+    for (const [side, quality] of [[1024, 0.6], [800, 0.5], [640, 0.45], [480, 0.4], [320, 0.35]] as const) {
+      const scale = Math.min(1, side / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', quality);
+      if (url.length * 0.75 < MAX_BYTES) { value.current.photo = url; setPhotoName(file.name); return; }
+    }
+    setPhotoName('');
+    setPhotoError(true);
   }
   return (
     <details style={{ margin: '12px 0' }}>
@@ -53,6 +61,7 @@ export function ProofCapture({ lang, value }: { lang: PLang; value: MutableRefOb
         <input type="file" accept="image/*" capture="environment" onChange={(e) => void photo(e.target.files?.[0])} style={{ display: 'block' }} />
       </label>
       {photoName && <p className="muted small">✓ {photoName}</p>}
+      {photoError && <p className="banner banner-warn">{t('Photo non utilisable : la livraison peut être confirmée sans elle.', 'Photo could not be used: you can confirm the delivery without it.', 'No se pudo usar la foto: puede confirmar la entrega sin ella.')}</p>}
     </details>
   );
 }

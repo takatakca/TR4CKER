@@ -2,6 +2,7 @@ import { cloverConfig } from '@/lib/clover/config';
 import { tierAtLeast } from '@/lib/app';
 import { money, pick, type Lang } from '@/lib/core/i18n';
 import type { PageCtx } from '@/lib/core/page';
+import { proofIds } from '@/lib/domain/proof';
 import { getSettings, links, listDeliveries, tipsReport, type Delivery } from '@/lib/domain/deliveries';
 import { ApiForm } from './ApiForm';
 import { RevokeButton } from './RevokeButton';
@@ -16,7 +17,7 @@ export async function Panel({ ctx, section, query }: { ctx: PageCtx; section: st
   switch (section) {
     case '': return <InProgress ctx={ctx} />;
     case 'new': return <NewDelivery ctx={ctx} />;
-    case 'deliveries': return <History ctx={ctx} days={query?.days === '7' ? 7 : 1} />;
+    case 'deliveries': return <History ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} />;
     case 'tips': return <Tips ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} />;
     case 'reviews': return <Reviews ctx={ctx} />;
     case 'accounting': return <Accounting ctx={ctx} />;
@@ -42,7 +43,7 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
   );
 }
 
-function Table({ ctx, list, actions }: { ctx: PageCtx; list: Delivery[]; actions: boolean }) {
+function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[]; actions: boolean; proofs?: Set<string> }) {
   const { lang } = ctx;
   const base = cloverConfig.appBaseUrl || '';
   const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—');
@@ -62,7 +63,7 @@ function Table({ ctx, list, actions }: { ctx: PageCtx; list: Delivery[]; actions
             <td className="nowrap">{time(d.createdAt)}</td>
             <td>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'livreur', 'courier')}</a>} {l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'client', 'customer')}</a>}</td>
             <td>{d.rating ? `${'★'.repeat(d.rating)}${d.feedback ? ` — ${d.feedback}` : ''}` : '—'}</td>
-            <td className="right">{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</td>
+            <td className="right">{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'preuve', 'proof')}</a>} {can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</td>
           </tr>
         );
       })}</tbody>
@@ -105,13 +106,14 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
   );
 }
 
-async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 }) {
+async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
   const { lang, merchantId } = ctx;
   const list = await listDeliveries(merchantId!, days * 24);
+  const proofs = tierAtLeast(ctx.tier, 'vip') && ctx.can('deliveries.proof') ? await proofIds(merchantId!) : undefined;
   return (
-    <Card title={days === 7 ? pick(lang, '7 derniers jours', 'Last 7 days') : pick(lang, 'Dernières 24 heures', 'Last 24 hours')} icon="list"
-      right={<div className="row"><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a></div>}>
-      {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : <Table ctx={ctx} list={list} actions />}
+    <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list"
+      right={<div className="row"><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>}>
+      {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : <Table ctx={ctx} list={list} actions proofs={proofs} />}
     </Card>
   );
 }
