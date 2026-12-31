@@ -189,7 +189,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
       {r.deliveries > 0 && (
         // Kept on screen after the warning goes, so that the result of « Relire » can be read.
         <div className={r.unread > 0 ? 'banner banner-warn no-print' : 'no-print'} role={r.unread > 0 ? 'alert' : undefined} style={{ marginBottom: 12 }}>
-          {r.unread > 0 && <p style={{ margin: 0 }}>{pick(lang, `${r.unread} livraison(s) dont la commande n’a pas été lue dans Clover : leurs pourboires sont non comptés ici.`, `${r.unread} delivery(ies) whose order was not read from Clover: their tips are not counted here.`)}</p>}
+          {r.unread > 0 && <p style={{ margin: 0 }}>{pick(lang, `${r.unread} livraison(s) dont la commande n’a pas été lue dans Clover : leurs pourboires ne sont pas comptés ici.`, `${r.unread} delivery(ies) whose order was not read from Clover: their tips are not counted here.`)}</p>}
           {ctx.can('deliveries.manage') && <ApiForm action="/api/deliveries/sync" lang={lang} tone="ghost" fields={[]} submit={pick(lang, 'Relire dans Clover', 'Read again from Clover')} result={pick(lang, '{read} commande(s) relue(s), {left} encore à lire ou à payer.', '{read} order(s) read again, {left} still to read or unpaid.')} />}
         </div>
       )}
