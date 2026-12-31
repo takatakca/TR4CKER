@@ -54,6 +54,7 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
   return (
     <>
       <Badge tone={tone}>{pick(lang, fr, en)}</Badge>
+      {o.paymentState !== 'PAID' && <div className="muted small">{pick(lang, 'lu le ', 'read ')}{new Date(o.syncedAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: appTimeZone() })}</div>}
       {o.totalCents !== null && <div className="muted small">{money(o.totalCents, lang)}{showTip && o.tipCents > 0 ? ` · ${pick(lang, 'pourboire', 'tip')} ${money(o.tipCents, lang)}` : ''}</div>}
     </>
   );
@@ -132,7 +133,7 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
         { name: 'customerFirstName', label: pick(lang, 'Prénom du client', 'Customer first name') },
         { name: 'address', label: pick(lang, 'Adresse', 'Address') },
       ]} submit={pick(lang, 'Créer les liens', 'Create the links')}
-        result={pick(lang, '{twin?Attention : une autre livraison des dernières 24 h porte ce numéro.\n|}{unread?Attention : commande introuvable dans Clover, le paiement et le pourboire ne seront pas lus. Vérifiez l’ID (13 lettres ou chiffres).\n|}Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', '{twin?Warning: another delivery of the last 24 h has this number.\n|}{unread?Warning: order not found in Clover, payment and tip will not be read. Check the ID (13 letters or digits).\n|}Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} />
+        result={pick(lang, '{twin?Attention : une autre livraison des dernières 24 h porte ce numéro.\n|}{unread?Attention : commande non lue dans Clover (ID à vérifier, ou Clover ne répond pas) : paiement et pourboire manquent pour l’instant.\n|}Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', '{twin?Warning: another delivery of the last 24 h has this number.\n|}{unread?Warning: order not read from Clover (check the ID, or Clover is not answering): payment and tip are missing for now.\n|}Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} />
     </Card>
   );
 }
@@ -185,6 +186,13 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
       <div className="row" style={{ marginBottom: 16 }}>
         {([1, 7, 30] as const).map((n) => <a key={n} className={`btn${days === n ? '' : ' ghost'}`} href={n === 1 ? '/app/tips' : `/app/tips?days=${n}`}>{n === 1 ? '24 h' : `${n} ${pick(lang, 'jours', 'days')}`}</a>)}
       </div>
+      {r.deliveries > 0 && (
+        // Kept on screen after the warning goes, so that the result of « Relire » can be read.
+        <div className={r.unread > 0 ? 'banner banner-warn no-print' : 'no-print'} role={r.unread > 0 ? 'alert' : undefined} style={{ marginBottom: 12 }}>
+          {r.unread > 0 && <p style={{ margin: 0 }}>{pick(lang, `${r.unread} livraison(s) dont la commande n’a pas été lue dans Clover : leurs pourboires ne sont pas comptés ici.`, `${r.unread} delivery(ies) whose order was not read from Clover: their tips are not counted here.`)}</p>}
+          {ctx.can('deliveries.manage') && <ApiForm action="/api/deliveries/sync" lang={lang} tone="ghost" fields={[]} submit={pick(lang, 'Relire dans Clover', 'Read again from Clover')} result={pick(lang, '{read} commande(s) relue(s), {left} encore à lire ou à payer.', '{read} order(s) read again, {left} still to read or unpaid.')} />}
+        </div>
+      )}
       <div className="grid">
         <Stat label={pick(lang, 'Pourboires', 'Tips')} value={money(r.totalCents, lang)} note={period} />
         <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={r.deliveries} />
