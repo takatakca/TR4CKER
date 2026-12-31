@@ -1,3 +1,4 @@
+import { langOf, say } from '@/lib/domain/errors';
 import { isCtx, requireMerchant } from '@/lib/core/guard';
 import { fail, ok, readJson } from '@/lib/core/http';
 import { saveSettings } from '@/lib/domain/deliveries';
@@ -9,7 +10,7 @@ export async function PUT(req: Request) {
   const c = await requireMerchant(req, 'premium', { action: 'deliveries.settings' });
   if (!isCtx(c)) return c;
   const b = await readJson(req);
-  if (!b) return fail('JSON body required');
+  if (!b) return fail(say(langOf(req), 'JSON body required'));
   const r = await saveSettings(c.merchantId, b.googleReviewUrl ? String(b.googleReviewUrl) : null);
-  return r.ok ? ok() : fail(r.error ?? 'Not saved');
+  return r.ok ? ok() : fail(say(langOf(req), r.error ?? 'Not saved'));
 }

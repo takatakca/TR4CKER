@@ -1,3 +1,4 @@
+import { langOf, say } from '@/lib/domain/errors';
 import { cloverConfig } from '@/lib/clover/config';
 import { isCtx, requireMerchantOrDevice } from '@/lib/core/guard';
 import { fail, ok, readJson } from '@/lib/core/http';
@@ -21,9 +22,9 @@ export async function POST(req: Request) {
   const c = await requireMerchantOrDevice(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
   const b = await readJson(req);
-  if (!b) return fail('JSON body required');
+  if (!b) return fail(say(langOf(req), 'JSON body required'));
   const r = await createDelivery(c.merchantId, { label: b.label, orderRef: b.orderRef, customerFirstName: b.customerFirstName, address: b.address });
-  if (!r.ok) return fail(r.error);
+  if (!r.ok) return fail(say(langOf(req), r.error));
   const base = cloverConfig.appBaseUrl || new URL(req.url).origin;
   return ok({ delivery: view(r.delivery, base) });
 }
@@ -31,5 +32,5 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const c = await requireMerchantOrDevice(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
-  return (await cancelDelivery(c.merchantId, new URL(req.url).searchParams.get('id') ?? '')) ? ok() : fail('Not found or already delivered', 404);
+  return (await cancelDelivery(c.merchantId, new URL(req.url).searchParams.get('id') ?? '')) ? ok() : fail(say(langOf(req), 'Not found or already delivered'), 404);
 }
