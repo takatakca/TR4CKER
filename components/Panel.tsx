@@ -1,3 +1,4 @@
+import { Done, RemoveButton } from './RemoveButton';
 import { matches, param, type Query } from '@/lib/domain/search';
 import { ListTools, type Choice } from './ListTools';
 import { PrintButton } from './PrintButton';
@@ -13,7 +14,6 @@ import type { PageCtx } from '@/lib/core/page';
 import { proofIds } from '@/lib/domain/proof';
 import { getSettings, links, listDeliveries, tipsReport, type Delivery } from '@/lib/domain/deliveries';
 import { ApiForm } from './ApiForm';
-import { RevokeButton } from './RevokeButton';
 import { Badge, Card, Empty, Stat } from './ui';
 
 // TR4CKER screens (lib/domain `sections`): deliveries in progress, new delivery, history, tips and reviews (Premium).
@@ -23,7 +23,8 @@ const STATUS: Record<string, [string, string, 'plain' | 'brand' | 'ok' | 'warn']
 
 export async function Panel(props: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
   const lines = (SCREEN_HELP[props.section] ?? []).map(([fr, en]) => pick(props.ctx.lang, fr, en));
-  return <>{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /></>;
+  const cancelled = props.query?.fait === 'livraison';
+  return <>{cancelled && <Done text={pick(props.ctx.lang, 'Livraison annulée : ses liens ne fonctionnent plus.', 'Delivery cancelled: its links no longer work.')} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /></>;
 }
 
 function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
@@ -70,7 +71,7 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
         <li key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
           <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
           <div style={{ flex: '1 1 110px', minWidth: 0 , overflowWrap: 'anywhere' }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
-          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</div>
+          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RemoveButton lang={lang} done="livraison" url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</div>
         </li>
       );
     })}</ul>
