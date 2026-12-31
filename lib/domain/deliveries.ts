@@ -243,7 +243,7 @@ export async function onCloverOrderEvent(e: CloverEvent): Promise<boolean> {
   return !!(await syncDeliveryOrder(e.merchantId, link.deliveryId));
 }
 
-export interface TipsReport {
+export interface TipsReport { unread: number;
   days: number; totalCents: number; tippedDeliveries: number; deliveries: number;
   byCourier: Array<{ name: string | null; tipsCents: number; tipped: number; deliveries: number }>;
   rows: Delivery[];
@@ -264,6 +264,8 @@ export async function tipsReport(mid: string, days: number): Promise<TipsReport>
   }
   const rows = done.filter((d) => (d.clover?.tipCents ?? 0) > 0);
   return {
+    // Linked to a Clover order that was never read: their tips are not in the totals, and the screen says so.
+    unread: done.filter((d) => isCloverId(d.orderRef) && !d.clover).length,
     days, deliveries: done.length, tippedDeliveries: rows.length,
     totalCents: rows.reduce((t, d) => t + (d.clover?.tipCents ?? 0), 0),
     byCourier: [...by.values()].sort((a, b) => b.tipsCents - a.tipsCents || b.deliveries - a.deliveries),
