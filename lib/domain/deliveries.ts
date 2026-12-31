@@ -174,7 +174,7 @@ async function feedbackStep(token: string, rating: number, comment: unknown): Pr
 }
 
 export async function listDeliveries(mid: string, hours = 24): Promise<Delivery[]> {
-  return (await getStore().list<Delivery>(DELIVERIES, { merchantId: mid, since: new Date(Date.now() - hours * 3600_000).toISOString(), limit: 500 })).map((x) => x.data);
+  return (await getStore().list<Delivery>(DELIVERIES, { merchantId: mid, since: new Date(Date.now() - hours * 3600_000).toISOString(), limit: 10_000 })).map((x) => x.data);
 }
 
 /** Food Hub: a direct (own-fleet) delivery order → its delivery, once. */

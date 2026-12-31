@@ -1,3 +1,4 @@
+import { appTimeZone } from '@/lib/core/time';
 import { cloverConfig } from '@/lib/clover/config';
 import { tierAtLeast } from '@/lib/app';
 import { money, pick, type Lang } from '@/lib/core/i18n';
@@ -46,7 +47,7 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
 function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[]; actions: boolean; proofs?: Set<string> }) {
   const { lang } = ctx;
   const base = cloverConfig.appBaseUrl || '';
-  const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—');
+  const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: appTimeZone() }) : '—');
   const can = actions && ctx.can('deliveries.manage');
   return (
     // A list that wraps, not a table: on a narrow or zoomed screen the links and buttons go under the details.
@@ -99,6 +100,9 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
   );
 }
 
+/** Rows drawn at once: the totals use every delivery, the list stays usable on a phone. */
+const SHOWN = 100;
+
 async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
   const { lang, merchantId } = ctx;
   const list = await listDeliveries(merchantId!, days * 24);
@@ -107,7 +111,8 @@ async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
     <>
     <div className="row" style={{ marginBottom: 16 }}><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>
     <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list">
-      {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : <Table ctx={ctx} list={list} actions proofs={proofs} />}
+      {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : <Table ctx={ctx} list={list.slice(0, SHOWN)} actions proofs={proofs} />}
+      {list.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${list.length} sont affichées. L’export comptable (forfait VIP) les donne toutes.`, `Showing the ${SHOWN} most recent of ${list.length}. The accounting export (VIP plan) has them all.`)}</p>}
     </Card>
     </>
   );
@@ -145,8 +150,9 @@ async function Tips({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
       <Card title={pick(lang, 'Par livraison', 'Per delivery')} icon="list">
         {r.rows.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun pourboire lu dans Clover sur la période. Seules les livraisons liées à un ID de commande Clover en ont.', 'No tip read from Clover in the period. Only deliveries linked to a Clover order ID have one.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livraison', 'Delivery')}</th><th className="right">{pick(lang, 'Commande', 'Order')}</th><th className="right">{pick(lang, 'Pourboire', 'Tip')}</th></tr></thead>
-            <tbody>{r.rows.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
+            <tbody>{r.rows.slice(0, SHOWN).map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: appTimeZone() }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
         )}
+        {r.rows.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${r.rows.length} sont affichées ; les totaux les comptent toutes.`, `Showing the ${SHOWN} most recent of ${r.rows.length}; the totals count them all.`)}</p>}
       </Card>
     </>
   );
