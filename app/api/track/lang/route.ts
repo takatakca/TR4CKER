@@ -7,10 +7,11 @@ export const dynamic = 'force-dynamic';
 // A relative Location stays on the visitor's host (never trust Host / X-Forwarded-Host); any other "back" goes nowhere.
 export async function GET(req: NextRequest) {
   const want = req.nextUrl.searchParams.get('lang');
-  const lang: PLang = PLANGS.includes(want as PLang) ? (want as PLang) : 'fr';
   const back = safeBack(req.nextUrl.searchParams.get('back'));
-  if (!back) return NextResponse.json({ ok: false, error: 'Unknown page.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  // A person can land here with a broken address: a readable page, nothing of the address echoed.
+  if (!back) return new NextResponse('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TR4CKER</title><body style="font:18px system-ui;padding:24px"><p lang="fr">Page inconnue. Rouvrez le lien reçu du restaurant.</p><p lang="en">Unknown page. Open the link from the restaurant again.</p><p lang="es">Página desconocida. Abra de nuevo el enlace del restaurante.</p>', { status: 400, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   const res = new NextResponse(null, { status: 303, headers: { Location: back, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
-  res.headers.append('Set-Cookie', `${LANG_COOKIE}=${lang}; Path=/; SameSite=Lax; Max-Age=31536000`);
+  // An unknown language keeps the visitor's own choice.
+  if (PLANGS.includes(want as PLang)) res.headers.append('Set-Cookie', `${LANG_COOKIE}=${want}; Path=/; SameSite=Lax; Max-Age=31536000`);
   return res;
 }
