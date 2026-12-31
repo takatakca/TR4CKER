@@ -21,9 +21,15 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
   const last = useRef(0);
   const proof = useRef<{ signature?: string; photo?: string }>({});
   const t = (fr: string, en: string, es: string) => T(lang, fr, en, es);
+  // One tap, one request: a second tap on « Picked up » or « Delivered » is ignored while the first one is on its way.
+  const sending = useRef(false);
+  const [busy, setBusy] = useState(false);
   async function send(action: string, extra: Record<string, string | number> = {}) {
+    const tap = action !== 'position';
+    if (tap) { if (sending.current) return; sending.current = true; setBusy(true); }
     const res = await fetch('/api/track/courier', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, action, ...extra }) }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
+    if (tap) { sending.current = false; setBusy(false); }
     if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); setPin(''); } else setMsg(res ? apiError(lang, j.error) : t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
   }
   // The button that changed the status disappears: move the focus to the new status instead of losing it.
@@ -53,7 +59,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
             <input value={name} maxLength={30} autoComplete="given-name" onChange={(e) => setName(e.target.value)} style={{ display: 'block', width: '100%', minHeight: 48, fontSize: 18 }} />
           </label>
           <p className="muted small">{t('En touchant « Ramassée », la position de ce téléphone est envoyée au client toutes les 20 secondes, jusqu’à « Livrée », puis effacée.', 'When you tap “Picked up”, this phone’s position is sent to the customer every 20 seconds until “Delivered”, then erased.', 'Al tocar «Recogido», la ubicación de este teléfono se envía al cliente cada 20 segundos hasta «Entregado» y luego se borra.')}</p>
-          <button type="submit" style={big}>{t('Ramassée', 'Picked up', 'Recogido')}</button>
+          <button type="submit" style={big} disabled={busy}>{t('Ramassée', 'Picked up', 'Recogido')}</button>
         </form>
       )}
       {status === 'picked_up' && (
@@ -62,7 +68,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
             <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
           </label>}
           {allowProof && <ProofCapture lang={lang} value={proof} />}
-          <button type="submit" style={big} disabled={requiresPin && pin.length !== 6}>{t('Livrée', 'Delivered', 'Entregado')}</button>
+          <button type="submit" style={big} disabled={busy || (requiresPin && pin.length !== 6)}>{t('Livrée', 'Delivered', 'Entregado')}</button>
         </form>
       )}
       {status === 'delivered' && <p className="banner banner-info" role="status">{t('Remise confirmée. Merci ! Vous pouvez fermer cette page.', 'Handoff confirmed. Thank you! You can close this page.', 'Entrega confirmada. ¡Gracias! Puede cerrar esta página.')}</p>}
