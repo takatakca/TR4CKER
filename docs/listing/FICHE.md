@@ -18,7 +18,7 @@ TR4CKER tracks the deliveries your business makes itself. Create a delivery, sen
 - **Premium 100 $** : avis (4 et 5 étoiles vers Google), pourboires Clover par livreur et livraison.
 - **VIP 150 $** : signature et photo de remise (30 jours), export comptable CSV.
 
-Ne pas annoncer : pourboire en ligne, paiement à la porte, envoi à 4CCOUNTING (non construits). La preuve de remise n’a pas encore d’écran de consultation dans l’application.
+Ne pas annoncer : pourboire en ligne, paiement à la porte, envoi à 4CCOUNTING (non construits). La preuve se consulte dans Historique (gérant et plus), pendant 30 jours.
 
 ## Permissions (lecture seule)
 Orders : état et total de la commande liée. Payments : montants payés et pourboires. Merchant : identifier le commerce. Employees : rôle de la personne qui ouvre l’application.
