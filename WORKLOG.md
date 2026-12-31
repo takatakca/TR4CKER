@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-31 | PERSO (Claude cloud) | claude/premiers-pas-20261231 → PR brouillon | code écrit ; tests à Taktak | premiers pas d’un commerce neuf, états vides qui disent quoi faire, aide par écran et aide du livreur | Taktak : tests
 - 2026-12-31 | PERSO (Claude cloud) | claude/recherche-impression-20261231 → PR brouillon | code écrit ; tests à Taktak | recherche et filtres (en cours, historique, pourboires, avis) ; impression de l’historique | Taktak : tests, essai d’impression réel
 - 2026-12-31 | PERSO (Claude cloud) | claude/sans-plafond-20261231 → PR brouillon | code écrit ; tests à Taktak | totaux, export et effacement Loi 25 au-delà de 10 000 livraisons ; lien « preuve » au-delà de 2 000 | Taktak : tests ; effacement manqué si le serveur est arrêté plus de 30 jours (à décider)
 - 2026-12-31 | PERSO (Claude cloud) | claude/fuseau-et-volume-20261231 → PR brouillon | code écrit ; tests à Taktak | heures du tableau de bord au fuseau du commerce (serveur en UTC : +5 h) ; totaux au-delà de 500 livraisons | Taktak : tests ; Account et Suite (kit) ont le même défaut d’heure
