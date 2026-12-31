@@ -1,6 +1,6 @@
 # Privacy policy — TR4CKER by TAKATAK
 
-**Version of December 7, 2026.** This policy describes what the TR4CKER by TAKATAK app (delivery tracking for Clover merchants) does with personal information, under Québec’s Act respecting the protection of personal information in the private sector (Law 25). Version française : /legal/confidentialite.
+**Proposed version of December 31, 2026 (to be approved).** This policy describes what the TR4CKER by TAKATAK app (delivery tracking for Clover merchants) does with personal information, under Québec’s Act respecting the protection of personal information in the private sector (Law 25). Version française : /legal/confidentialite.
 
 ## Person in charge of the protection of personal information
 
@@ -22,6 +22,7 @@ For any question or request: [takatak.ca@gmail.com](mailto:takatak.ca@gmail.com)
 - **Position of the courier’s phone, between “Picked up” and “Delivered”, every 20 seconds** (courier) — Show the customer where their delivery is.
 - **Courier’s first name (optional)** (courier) — Add up tips per courier for the merchant.
 - **Six-digit handoff code (kept encrypted and hashed)** (customer) — Confirm the order was handed to the right person.
+- **Optional handoff signature and photo (VIP plan)** (customer) — Prove the handoff. The courier is asked not to photograph any person. Only the merchant’s authorised roles can view them, and each view is logged.
 - **1 to 5 star rating and optional comment** (customer) — Pass the review to the merchant; a 4 or 5 may lead the customer to the merchant’s Google page, if they choose.
 
 No information is sold. No advertising cookie or audience measurement tool is used. The only cookies are the merchant’s session (inside Clover) and those that keep the language choice.
@@ -36,6 +37,7 @@ The merchant consents by installing the app and authorising access to their Clov
 - Private links and handoff code: disabled 48 hours after the delivery ends.
 - Customer’s first name and delivery address: erased 30 days after the delivery ends.
 - Team activity log: 180 days.
+- Handoff signatures and photos: erased after 30 days.
 - Clover access tokens: deleted as soon as the app is uninstalled.
 - Other delivery data (number, times, courier, amounts, reviews) stays in the merchant’s account for their reports, until they ask for it to be deleted.
 
