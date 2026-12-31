@@ -124,7 +124,7 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
         { name: 'customerFirstName', label: pick(lang, 'Prénom du client', 'Customer first name') },
         { name: 'address', label: pick(lang, 'Adresse', 'Address') },
       ]} submit={pick(lang, 'Créer les liens', 'Create the links')}
-        result={pick(lang, 'Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', 'Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} />
+        result={pick(lang, '{unread?Attention : commande introuvable dans Clover, le paiement et le pourboire ne seront pas lus. Vérifiez l’ID (13 lettres ou chiffres).\n|}Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', '{unread?Warning: order not found in Clover, payment and tip will not be read. Check the ID (13 letters or digits).\n|}Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} />
     </Card>
   );
 }

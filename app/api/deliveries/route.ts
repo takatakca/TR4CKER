@@ -26,7 +26,8 @@ export async function POST(req: Request) {
   const r = await createDelivery(c.merchantId, { label: b.label, orderRef: b.orderRef, customerFirstName: b.customerFirstName, address: b.address });
   if (!r.ok) return fail(say(langOf(req), r.error));
   const base = cloverConfig.appBaseUrl || new URL(req.url).origin;
-  return ok({ delivery: view(r.delivery, base) });
+  // An order id was given but nothing could be read from Clover: say it, payment and tip would stay empty.
+  return ok({ delivery: view(r.delivery, base), unread: !!r.delivery.orderRef && !r.delivery.clover });
 }
 
 export async function DELETE(req: Request) {
