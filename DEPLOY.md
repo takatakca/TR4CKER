@@ -5,7 +5,7 @@
 ## 1. Developer Dashboard (portail développeur Clover, compte 9KJ25ATT15TTW)
 
 - [ ] Ouvrir l'app `EB2EPCWEJBZ82` → vérifier nom, pays (Canada), type d'app.
-- [ ] **Permissions** à demander : Orders R/W · Payments R/W · Customers R · Merchant R (justifications dans `docs/listing/` quand un package existe).
+- [ ] **Permissions** à demander : Orders R · Payments R · Merchant R (justifications dans `docs/listing/` quand un package existe).
 - [ ] **OAuth** : régler l'URL de redirection à `{APP_BASE_URL}/api/clover/connect/callback`.
 - [ ] **Webhooks** : régler l'URL à `{APP_BASE_URL}/api/clover/webhooks`, abonner les événements : O, P, A ; coller le `verificationCode` reçu au premier POST ; noter le code d'auth du webhook → variable `CLOVER_WEBHOOK_AUTH` (coffre/serveur, jamais ici).
 - [ ] **Facturation App Market** : créer les 3 plans d'abonnement — **Base 50 $/mois · Premium 100 $/mois · VIP 150 $/mois** (CAD) et y associer les fonctionnalités du README.
