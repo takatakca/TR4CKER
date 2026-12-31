@@ -50,20 +50,15 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
   const can = actions && ctx.can('deliveries.manage');
   return (
     <div className="table-wrap"><table>
-      <thead><tr><th>#</th><th>{pick(lang, 'Client', 'Customer')}</th><th>{pick(lang, 'État', 'Status')}</th><th>Clover</th><th>{pick(lang, 'Créée', 'Created')}</th><th>{pick(lang, 'Liens', 'Links')}</th><th>{pick(lang, 'Avis', 'Review')}</th><th /></tr></thead>
+      <thead><tr><th>{pick(lang, 'Livraison', 'Delivery')}</th><th>{pick(lang, 'État', 'Status')}</th><th className="right">{pick(lang, 'Actions', 'Actions')}</th></tr></thead>
       <tbody>{list.map((d) => {
         const l = links(d, base);
         const [fr, en, tone] = STATUS[d.status];
         return (
           <tr key={d.id}>
-            <td><strong>{d.label}</strong>{d.source === 'foodhub' && <div className="muted small">Food Hub</div>}</td>
-            <td>{d.customerFirstName ?? '—'}{d.address && <div className="muted small">{d.address}</div>}</td>
-            <td><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur', 'Courier')} : {d.courierName}</div>}</td>
-            <td><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></td>
-            <td className="nowrap">{time(d.createdAt)}</td>
-            <td>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'livreur', 'courier')}</a>} {l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'client', 'customer')}</a>}</td>
-            <td>{d.rating ? `${'★'.repeat(d.rating)}${d.feedback ? ` — ${d.feedback}` : ''}` : '—'}</td>
-            <td className="right">{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'preuve', 'proof')}</a>} {can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</td>
+            <td><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></td>
+            <td><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur', 'Courier')} : {d.courierName}</div>}<CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} />{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</td>
+            <td className="right">{l.courier && <div><a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a></div>}{l.track && <div><a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a></div>}{proofs?.has(d.id) && <div><a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a></div>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</td>
           </tr>
         );
       })}</tbody>
