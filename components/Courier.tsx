@@ -61,6 +61,8 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
           <button style={big} disabled={requiresPin && pin.length !== 6} onClick={() => send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current })}>{t('Livrée', 'Delivered', 'Entregado')}</button>
         </>
       )}
+      {status === 'delivered' && <p className="banner banner-info" role="status">{t('Remise confirmée. Merci ! Vous pouvez fermer cette page.', 'Handoff confirmed. Thank you! You can close this page.', 'Entrega confirmada. ¡Gracias! Puede cerrar esta página.')}</p>}
+      {status === 'cancelled' && <p className="banner banner-warn">{t('Cette livraison a été annulée : rien à remettre.', 'This delivery was cancelled: nothing to hand over.', 'Esta entrega fue cancelada: no hay nada que entregar.')}</p>}
       {msg && <p className="banner banner-warn">{msg}</p>}
     </section>
   );

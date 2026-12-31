@@ -11,6 +11,7 @@ import { hmacHex, openSecret, randomToken, safeEqual, sealSecret } from '../core
 import { getStore } from '../core/store';
 import { getMerchant, merchantTier } from '../clover/oauth';
 import { parseImage, saveProof, sweepProofs } from './proof';
+import { oneAtATime } from './lock';
 import { isCloverId, orderOfPayment, readOrder, type OrderInfo } from './clover-order';
 
 export type DStatus = 'created' | 'picked_up' | 'delivered' | 'cancelled';
@@ -91,9 +92,16 @@ export function links(d: Delivery, base: string): { courier: string | null; trac
   return { courier: c ? `${base}/c/${d.id}.${c}` : null, track: t ? `${base}/t/${d.id}.${t}` : null };
 }
 
+/** The delivery id in a private link, to queue its writes (the link itself is still checked by byToken). */
+const idOf = (token: unknown) => String(token ?? '').split('.')[0];
+
 const save = (mid: string, d: Delivery) => getStore().put(DELIVERIES, d.id, mid, d, d.createdAt);
 
-export async function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
+export function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}) {
+  return oneAtATime(idOf(token), () => courierStep(token, action, pos, verificationPin, extra));
+}
+
+async function courierStep(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
   const f = await byToken(token, 'courier');
   if (!f) return { ok: false, error: 'Unknown link.', status: 404 };
   const d = { ...f.d };
@@ -138,7 +146,11 @@ export async function courierUpdate(token: string, action: 'picked_up' | 'delive
   return { ok: true, status: d.status };
 }
 
-export async function cancelDelivery(mid: string, id: string): Promise<boolean> {
+export function cancelDelivery(mid: string, id: string): Promise<boolean> {
+  return oneAtATime(id, () => cancelStep(mid, id));
+}
+
+async function cancelStep(mid: string, id: string): Promise<boolean> {
   const doc = await getStore().get<Delivery>(DELIVERIES, id);
   if (!doc || doc.merchantId !== mid || doc.data.status === 'delivered') return false;
   await save(mid, { ...doc.data, status: 'cancelled', lastPos: null, recipientPinHash: '', recipientPinSalt: '', recipientPinSealed: '', recipientPinFailedAttempts: 0, recipientPinLockedUntil: null });
@@ -146,7 +158,11 @@ export async function cancelDelivery(mid: string, id: string): Promise<boolean> 
 }
 
 /** Customer's review after delivery: returns where to send them (Google for 4–5 stars when set). */
-export async function leaveFeedback(token: string, rating: number, comment: unknown): Promise<{ ok: true; redirect: string | null } | { ok: false; error: string; status?: number }> {
+export function leaveFeedback(token: string, rating: number, comment: unknown) {
+  return oneAtATime(idOf(token), () => feedbackStep(token, rating, comment));
+}
+
+async function feedbackStep(token: string, rating: number, comment: unknown): Promise<{ ok: true; redirect: string | null } | { ok: false; error: string; status?: number }> {
   const f = await byToken(token, 'track');
   if (!f) return { ok: false, error: 'Unknown link.', status: 404 };
   if (f.d.status !== 'delivered') return { ok: false, error: 'Available after the delivery.', status: 409 };
@@ -200,10 +216,12 @@ export async function syncDeliveryOrder(mid: string, id: string): Promise<Delive
   if (!doc || doc.merchantId !== mid || !isCloverId(doc.data.orderRef)) return null;
   const info = await readOrder(mid, doc.data.orderRef);
   if (!info) return null; // Clover did not answer: keep the last known state
-  const fresh = (await getStore().get<Delivery>(DELIVERIES, id))?.data ?? doc.data; // courier may have moved on meanwhile
-  const d = { ...fresh, clover: info };
-  await save(mid, d);
-  return d;
+  return oneAtATime(id, async () => {
+    const fresh = (await getStore().get<Delivery>(DELIVERIES, id))?.data ?? doc.data; // courier may have moved on meanwhile
+    const d = { ...fresh, clover: info };
+    await save(mid, d);
+    return d;
+  });
 }
 
 /** Clover webhooks (Orders O, Payments P): refresh the delivery linked to that order, if there is one. */

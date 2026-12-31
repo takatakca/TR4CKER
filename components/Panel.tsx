@@ -77,7 +77,7 @@ async function InProgress({ ctx }: { ctx: PageCtx }) {
         <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={list.length} />
         <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={list.filter((d) => d.status === 'created').length} />
         <Stat label={pick(lang, 'En route', 'On the way')} value={list.filter((d) => d.status === 'picked_up').length} />
-        <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toFixed(1)} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', 'reviews')}`} />
+        <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', 'reviews')}`} />
       </div>
       <Card title={pick(lang, 'En cours', 'In progress')} icon="truck" right={ctx.can('deliveries.manage') ? <a className="btn" href="/app/new">{pick(lang, 'Nouvelle livraison', 'New delivery')}</a> : undefined}>
         {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours.', 'No delivery in progress.')}</Empty> : <Table ctx={ctx} list={open} actions />}
@@ -138,14 +138,14 @@ async function Tips({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
       </div>
       <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link. Tips come from the order’s payments in Clover.')}>
         {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période.', 'No delivered delivery in the period.')}</Empty> : (
-          <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livreur', 'Courier')}</th><th>{pick(lang, 'Livraisons', 'Deliveries')}</th><th>{pick(lang, 'Avec pourboire', 'With a tip')}</th><th className="right">{pick(lang, 'Pourboires', 'Tips')}</th></tr></thead>
-            <tbody>{r.byCourier.map((c) => <tr key={c.name ?? '—'}><td>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}</td><td>{c.deliveries}</td><td>{c.tipped}</td><td className="right">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
+          <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livreur', 'Courier')}</th><th className="right">{pick(lang, 'Pourboires', 'Tips')}</th></tr></thead>
+            <tbody>{r.byCourier.map((c) => <tr key={c.name ?? '—'}><td>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${c.deliveries} livraison${c.deliveries > 1 ? 's' : ''}, ${c.tipped} avec pourboire`, `${c.deliveries} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${c.tipped} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title={pick(lang, 'Par livraison', 'Per delivery')} icon="list">
         {r.rows.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun pourboire lu dans Clover sur la période. Seules les livraisons liées à un ID de commande Clover en ont.', 'No tip read from Clover in the period. Only deliveries linked to a Clover order ID have one.')}</Empty> : (
-          <div className="table-wrap"><table><thead><tr><th>#</th><th>{pick(lang, 'Livreur', 'Courier')}</th><th>{pick(lang, 'Livrée', 'Delivered')}</th><th className="right">{pick(lang, 'Commande', 'Order')}</th><th className="right">{pick(lang, 'Pourboire', 'Tip')}</th></tr></thead>
-            <tbody>{r.rows.map((d) => <tr key={d.id}><td>{d.label}</td><td>{d.courierName ?? '—'}</td><td className="nowrap">{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—'}</td><td className="right">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
+          <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livraison', 'Delivery')}</th><th className="right">{pick(lang, 'Commande', 'Order')}</th><th className="right">{pick(lang, 'Pourboire', 'Tip')}</th></tr></thead>
+            <tbody>{r.rows.map((d) => <tr key={d.id}><td>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
     </>
