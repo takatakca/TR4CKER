@@ -3,6 +3,8 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-31 | PERSO (Claude cloud) | claude/vip-fonctions-20261231 → PR #13 | à relire | écran de preuve (30 jours), photo réduite jusqu'à la limite au lieu de bloquer la livraison ; tests et essai navigateur local | oui du propriétaire avant fusion
+- 2026-12-31 | Claude (cloud) | claude/vip-fonctions-20261231 → PR brouillon | à relire | preuve de remise (signature/photo, 30 jours) et export comptable CSV (VIP) ; 88/88, essai local 24/24 avec faux Clover ; ne pas fusionner sans les textes de confidentialité mis à jour | textes, essai sur marchand de test, oui du propriétaire
 - 2026-12-26 | Claude C6 | claude/c6-vite-advisory → PR | done, à relire | Vite 8.3.5 → 8.4.6 (alerte critique GHSA-p4f5-76q4-ffq7, dépendance d’essai) ; verrou seul ; 85/85 | fusion par Matt ; aucun déploiement
 - 2026-12-20 | Codex | fix/suite-postgres-init-20261215 → #8 | conflit résolu | Intégration de main 26e5c787 et semver 7.8.6 dans le verrou npm après échec de l’audit sur 7.8.5, historiques préservés | Vérifier la CI et soumettre à Matt avant toute fusion.
 - 2026-12-15 | Codex | fix/suite-postgres-init-20261215 | brouillon coordonné avec CH4T nº 7 | Reprise de l’initialisation PostgreSQL après échec. TypeScript, 73/73 tests, build et 32/32 lectures locales après disponibilité de la base. | Vérifier les neuf candidats et les autres PR avant toute intégration autorisée. Production non certifiée. Avertissement Next.js 16.4.2 à traiter avant toute publication.

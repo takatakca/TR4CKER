@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Courier } from '@/components/Courier';
 import { PublicFrame } from '@/components/PublicFrame';
 import { byToken } from '@/lib/domain/deliveries';
+import { getMerchant, merchantTier } from '@/lib/clover/oauth';
 import { locale, safeBack, tr } from '@/lib/domain/public-i18n';
 import { paymentLine, publicPageLang } from '@/lib/domain/public-page';
 
@@ -27,9 +28,10 @@ export default async function CourierPage({ params }: { params: Promise<{ token:
     );
   }
   const fmt = (c: number) => new Intl.NumberFormat(locale(lang), { style: 'currency', currency: 'CAD' }).format(c / 100);
+  const allowProof = merchantTier(await getMerchant(f.merchantId)) === 'vip';
   return (
     <PublicFrame lang={lang} back={safeBack(`/c/${token}`)} audience="courier" help={help}>
-      <Courier token={token} label={f.d.label} initial={f.d.status} address={f.d.address} requiresPin={!!f.d.recipientPinHash}
+      <Courier allowProof={allowProof} token={token} label={f.d.label} initial={f.d.status} address={f.d.address} requiresPin={!!f.d.recipientPinHash}
         lang={lang} courierName={f.d.courierName ?? null} payment={paymentLine(f.d.clover, lang, fmt)} />
     </PublicFrame>
   );

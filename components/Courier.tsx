@@ -6,18 +6,20 @@
 // payment left to collect at the door when the linked Clover order is not paid.
 import { useEffect, useRef, useState } from 'react';
 import type { PLang } from '@/lib/domain/public-i18n';
+import { ProofCapture } from './ProofCapture';
 
 const T = (lang: PLang, fr: string, en: string, es: string) => (lang === 'en' ? en : lang === 'es' ? es : fr);
 
-export function Courier({ token, label, initial, address, requiresPin = false, lang = 'fr', courierName = null, payment = null }: {
+export function Courier({ token, label, initial, address, requiresPin = false, lang = 'fr', courierName = null, payment = null, allowProof = false }: {
   token: string; label: string; initial: string; address: string | null; requiresPin?: boolean;
-  lang?: PLang; courierName?: string | null; payment?: string | null;
+  lang?: PLang; courierName?: string | null; payment?: string | null; allowProof?: boolean;
 }) {
   const [status, setStatus] = useState(initial);
   const [msg, setMsg] = useState('');
   const [pin, setPin] = useState('');
   const [name, setName] = useState(courierName ?? '');
   const last = useRef(0);
+  const proof = useRef<{ signature?: string; photo?: string }>({});
   const t = (fr: string, en: string, es: string) => T(lang, fr, en, es);
   async function send(action: string, extra: Record<string, string | number> = {}) {
     const res = await fetch('/api/track/courier', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, action, ...extra }) }).catch(() => null);
@@ -55,7 +57,8 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
           {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}
             <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
           </label>}
-          <button style={big} disabled={requiresPin && pin.length !== 6} onClick={() => send('delivered', requiresPin ? { pin } : {})}>{t('Livrée', 'Delivered', 'Entregado')}</button>
+          {allowProof && <ProofCapture lang={lang} value={proof} />}
+          <button style={big} disabled={requiresPin && pin.length !== 6} onClick={() => send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current })}>{t('Livrée', 'Delivered', 'Entregado')}</button>
         </>
       )}
       {msg && <p className="banner banner-warn">{msg}</p>}

@@ -19,10 +19,13 @@ export const sections: AppSection[] = [
   { slug: 'deliveries', fr: 'Historique', en: 'History', icon: 'list', hintFr: 'Toutes les livraisons de la période, leur état et leur avis.', hintEn: 'Every delivery of the period, its status and review.' },
   { slug: 'tips', fr: 'Pourboires', en: 'Tips', icon: 'money', tier: 'premium', hintFr: 'Les pourboires pris dans Clover, par livreur et par livraison.', hintEn: 'Tips taken in Clover, per courier and per delivery.' },
   { slug: 'reviews', fr: 'Avis', en: 'Reviews', icon: 'star', tier: 'premium', hintFr: 'Les bons avis vers Google, les autres gardés en privé.', hintEn: 'Good reviews to Google, the others kept private.' },
+  { slug: 'accounting', fr: 'Comptabilité', en: 'Accounting', icon: 'download', tier: 'vip', view: 'deliveries.export', hintFr: 'Les livraisons, montants et pourboires en fichier CSV.', hintEn: 'Deliveries, amounts and tips as a CSV file.' },
 ];
 
 export const actions: AppAction[] = [
   { key: 'deliveries.manage', fr: 'Créer et annuler des livraisons', en: 'Create and cancel deliveries', min: 'employee' },
+  { key: 'deliveries.proof', fr: 'Voir les signatures et photos de remise', en: 'See handoff signatures and photos', min: 'manager' },
+  { key: 'deliveries.export', fr: 'Exporter les livraisons (comptabilité)', en: 'Export deliveries (accounting)', min: 'admin' },
   { key: 'deliveries.settings', fr: 'Changer le lien d’avis Google', en: 'Change the Google review link', min: 'manager' },
 ];
 
@@ -42,6 +45,8 @@ export const tierFeatures: TierFeatures = {
     ['Bientôt : pourboire en ligne après livraison (lien Ecommerce Clover)', 'Coming: online tip after delivery (Clover Ecommerce link)'],
   ],
   vip: [
-    ['Bientôt : paiement à la porte, preuves photo/signature et comptabilité 4CCOUNTING', 'Coming: pay at the door, photo/signature proof and 4CCOUNTING accounting'],
+    ['Preuve de remise facultative : signature et photo, gardées 30 jours', 'Optional handoff proof: signature and photo, kept 30 days'],
+    ['Export comptable des livraisons en CSV', 'Accounting export of deliveries as CSV'],
+    ['Bientôt : paiement à la porte et envoi à 4CCOUNTING', 'Coming: pay at the door and 4CCOUNTING sync'],
   ],
 };
