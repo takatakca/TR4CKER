@@ -62,6 +62,9 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
 /** Enough to tell two deliveries apart: number, customer, address and time. */
 const who = (d: Delivery, time: (iso: string) => string) => [d.label, d.customerFirstName, d.address, time(d.createdAt)].filter(Boolean).join(' · ');
 
+/** On paper, a finished delivery no longer needs who and where (the screen still shows it). */
+const ended = (d: Delivery) => d.status === 'delivered' || d.status === 'cancelled';
+
 function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[]; actions: boolean; proofs?: Set<string> }) {
   const { lang } = ctx;
   const base = cloverConfig.appBaseUrl || '';
@@ -74,7 +77,7 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
       const [fr, en, tone] = STATUS[d.status];
       return (
         <li key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
-          <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
+          <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> <span className={ended(d) ? 'no-print' : undefined}>{d.customerFirstName ?? ''}</span>{d.address && <div className={`muted small${ended(d) ? ' no-print' : ''}`}>{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
           <div style={{ flex: '1 1 110px', minWidth: 0 , overflowWrap: 'anywhere' }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
           <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RemoveButton lang={lang} done="livraison" url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} who={d.id} confirm={pick(lang, `Annuler la livraison ${who(d, time)} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${who(d, time)}? The links will stop working.`)} />}</div>
         </li>

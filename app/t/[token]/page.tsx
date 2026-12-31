@@ -45,7 +45,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
     <PublicFrame lang={lang} back={back} audience="customer" help={help}>
       {d.status !== 'delivered' && d.status !== 'cancelled' && <meta httpEquiv="refresh" content="20" />}
       <p className="muted">TR4CKER{restaurant ? ` · ${restaurant}` : ''}</p>
-      <h1>{d.customerFirstName ? tr(lang, `Bonjour ${d.customerFirstName} !`, `Hi ${d.customerFirstName}!`, `¡Hola, ${d.customerFirstName}!`) : tr(lang, 'Votre livraison', 'Your delivery', 'Su entrega')} · {d.label}</h1>
+      <h1>{d.customerFirstName && d.status !== 'delivered' && d.status !== 'cancelled' ? tr(lang, `Bonjour ${d.customerFirstName} !`, `Hi ${d.customerFirstName}!`, `¡Hola, ${d.customerFirstName}!`) : tr(lang, 'Votre livraison', 'Your delivery', 'Su entrega')} · {d.label}</h1>
       {d.status === 'cancelled' ? <p className="banner banner-warn">{tr(lang, 'Cette livraison a été annulée.', 'This delivery was cancelled.', 'Esta entrega fue cancelada.')}</p> : (
         <ol>{steps.map(([doneStep, text]) => <li key={text} style={{ fontWeight: doneStep ? 800 : 400, color: doneStep ? 'var(--white)' : 'var(--silver)' }}>{doneStep ? '✓ ' : ''}{text}</li>)}</ol>
       )}
