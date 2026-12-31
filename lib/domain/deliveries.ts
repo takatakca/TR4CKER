@@ -48,13 +48,20 @@ export async function saveSettings(mid: string, url: string | null): Promise<{ o
   return { ok: true };
 }
 
+/** A pasted Clover order id often comes with spaces, quotes or in lower case; anything else is kept as typed. */
+export function cleanOrderRef(v: unknown): string | null {
+  const typed = String(v ?? '').trim().slice(0, 40);
+  const bare = typed.replace(/[\s"'«»“”#]/g, '').toUpperCase();
+  return (isCloverId(bare) ? bare : typed) || null;
+}
+
 export async function createDelivery(mid: string, input: { label?: unknown; orderRef?: unknown; customerFirstName?: unknown; address?: unknown; source?: 'manual' | 'foodhub'; id?: string }): Promise<{ ok: true; delivery: Delivery; courierToken: string; trackToken: string } | { ok: false; error: string }> {
   const label = String(input.label ?? '').trim().slice(0, 40);
   if (!label) return { ok: false, error: 'Give the delivery a label (order number).' };
   const id = input.id ?? crypto.randomUUID();
   const c = randomToken(18); const t = randomToken(18); const recipientPin = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0'); const recipientPinSalt = randomToken(16);
   const d: Delivery = {
-    id, label, orderRef: input.orderRef ? String(input.orderRef).slice(0, 40) : null, source: input.source ?? 'manual',
+    id, label, orderRef: cleanOrderRef(input.orderRef), source: input.source ?? 'manual',
     customerFirstName: input.customerFirstName ? String(input.customerFirstName).trim().slice(0, 30) : null,
     address: input.address ? String(input.address).trim().slice(0, 200) : null,
     status: 'created', createdAt: new Date().toISOString(), pickedUpAt: null, deliveredAt: null,
