@@ -76,7 +76,7 @@ async function InProgress({ ctx }: { ctx: PageCtx }) {
         <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={list.length} />
         <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={list.filter((d) => d.status === 'created').length} />
         <Stat label={pick(lang, 'En route', 'On the way')} value={list.filter((d) => d.status === 'picked_up').length} />
-        <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', rated.length === 1 ? 'review' : 'reviews')}`} />
+        <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', rated.length === 1 ? 'review' : 'reviews')} · 24 h`} />
       </div>
       <Card title={pick(lang, 'En cours', 'In progress')} icon="truck" right={ctx.can('deliveries.manage') ? <a className="btn" href="/app/new">{pick(lang, 'Nouvelle livraison', 'New delivery')}</a> : undefined}>
         {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours.', 'No delivery in progress.')}</Empty> : <Table ctx={ctx} list={open} actions />}
@@ -106,7 +106,7 @@ const SHOWN = 100;
 async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
   const { lang, merchantId } = ctx;
   const list = await listDeliveries(merchantId!, days * 24);
-  const proofs = tierAtLeast(ctx.tier, 'vip') && ctx.can('deliveries.proof') ? await proofIds(merchantId!) : undefined;
+  const proofs = tierAtLeast(ctx.tier, 'vip') && ctx.can('deliveries.proof') ? await proofIds(merchantId!, list.slice(0, SHOWN).map((d) => d.id)) : undefined;
   return (
     <>
     <div className="row" style={{ marginBottom: 16 }}><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>

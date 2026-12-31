@@ -30,8 +30,10 @@ export async function getProof(mid: string, deliveryId: string): Promise<Proof |
   return d && d.merchantId === mid ? d.data : null;
 }
 
-export async function proofIds(mid: string): Promise<Set<string>> {
-  return new Set((await getStore().list<Proof>(PROOFS, { merchantId: mid, limit: 2000 })).map((d) => d.id));
+/** Which of these deliveries have a proof. Asked one by one: a list of proofs would load every photo, and be capped. */
+export async function proofIds(mid: string, ids: string[]): Promise<Set<string>> {
+  const found = await Promise.all(ids.map(async (id) => ((await getStore().get<Proof>(PROOFS, id))?.merchantId === mid ? id : null)));
+  return new Set(found.filter((id): id is string => id !== null));
 }
 
 export async function sweepProofs(now = Date.now()): Promise<number> {
