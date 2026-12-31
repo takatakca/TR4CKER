@@ -50,7 +50,7 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
   const o = d.clover;
   if (!o) return <span className="muted">{d.orderRef ? pick(lang, 'Non lue', 'Not read') : '—'}</span>;
   if (o.missing) return <Badge tone="stop">{pick(lang, 'Introuvable dans Clover', 'Not found in Clover')}</Badge>;
-  const [fr, en, tone] = PAY[o.paymentState ?? ''] ?? [o.paymentState ?? '—', o.paymentState ?? '—', 'plain'];
+  const [fr, en, tone] = PAY[o.paymentState ?? ''] ?? (o.paymentState ? ['Autre état dans Clover', 'Other state in Clover', 'plain'] as const : ['—', '—', 'plain'] as const);
   return (
     <>
       <Badge tone={tone}>{pick(lang, fr, en)}</Badge>
