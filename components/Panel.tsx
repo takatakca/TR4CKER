@@ -49,20 +49,18 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
   const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—');
   const can = actions && ctx.can('deliveries.manage');
   return (
-    <div className="table-wrap"><table>
-      <thead><tr><th>{pick(lang, 'Livraison', 'Delivery')}</th><th>{pick(lang, 'État', 'Status')}</th><th className="right">{pick(lang, 'Actions', 'Actions')}</th></tr></thead>
-      <tbody>{list.map((d) => {
-        const l = links(d, base);
-        const [fr, en, tone] = STATUS[d.status];
-        return (
-          <tr key={d.id}>
-            <td><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></td>
-            <td><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur', 'Courier')} : {d.courierName}</div>}<CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} />{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</td>
-            <td className="right">{l.courier && <div><a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a></div>}{l.track && <div><a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a></div>}{proofs?.has(d.id) && <div><a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a></div>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</td>
-          </tr>
-        );
-      })}</tbody>
-    </table></div>
+    // A list that wraps, not a table: on a narrow or zoomed screen the links and buttons go under the details.
+    <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{list.map((d) => {
+      const l = links(d, base);
+      const [fr, en, tone] = STATUS[d.status];
+      return (
+        <li key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
+          <div style={{ flex: '1 1 150px', minWidth: 0 }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
+          <div style={{ flex: '1 1 110px', minWidth: 0 }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
+          <div className="row" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</div>
+        </li>
+      );
+    })}</ul>
   );
 }
 
@@ -77,7 +75,7 @@ async function InProgress({ ctx }: { ctx: PageCtx }) {
         <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={list.length} />
         <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={list.filter((d) => d.status === 'created').length} />
         <Stat label={pick(lang, 'En route', 'On the way')} value={list.filter((d) => d.status === 'picked_up').length} />
-        <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', 'reviews')}`} />
+        <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', rated.length === 1 ? 'review' : 'reviews')}`} />
       </div>
       <Card title={pick(lang, 'En cours', 'In progress')} icon="truck" right={ctx.can('deliveries.manage') ? <a className="btn" href="/app/new">{pick(lang, 'Nouvelle livraison', 'New delivery')}</a> : undefined}>
         {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours.', 'No delivery in progress.')}</Empty> : <Table ctx={ctx} list={open} actions />}
@@ -106,10 +104,12 @@ async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
   const list = await listDeliveries(merchantId!, days * 24);
   const proofs = tierAtLeast(ctx.tier, 'vip') && ctx.can('deliveries.proof') ? await proofIds(merchantId!) : undefined;
   return (
-    <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list"
-      right={<div className="row"><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>}>
+    <>
+    <div className="row" style={{ marginBottom: 16 }}><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>
+    <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list">
       {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : <Table ctx={ctx} list={list} actions proofs={proofs} />}
     </Card>
+    </>
   );
 }
 
