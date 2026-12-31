@@ -65,7 +65,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
       {status === 'picked_up' && (
         <form onSubmit={(e) => { e.preventDefault(); void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
           {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}
-            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
+            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
           </label>}
           {requiresPin && pin.length > 0 && pin.length < 6 && <p className="muted small" role="status">{t(`Encore ${6 - pin.length} chiffre${6 - pin.length > 1 ? 's' : ''}.`, `${6 - pin.length} more digit${6 - pin.length > 1 ? 's' : ''}.`, `Faltan ${6 - pin.length} dígito${6 - pin.length > 1 ? 's' : ''}.`)}</p>}
           {allowProof && <ProofCapture lang={lang} value={proof} />}
