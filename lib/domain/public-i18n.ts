@@ -24,6 +24,23 @@ export function publicLang(own: string | null | undefined, shared: string | null
 export const tr = (lang: PLang, fr: string, en: string, es: string) => (lang === 'en' ? en : lang === 'es' ? es : fr);
 export const locale = (lang: PLang) => (lang === 'en' ? 'en-CA' : lang === 'es' ? 'es-CA' : 'fr-CA');
 
+// The API answers in English (logs and tests); the public pages show these in the visitor's language.
+const ERRORS: Record<string, [string, string]> = {
+  'Unknown link.': ['Lien inconnu ou expiré.', 'Enlace desconocido o vencido.'],
+  'This delivery is closed.': ['Cette livraison est terminée ou annulée.', 'Esta entrega ya terminó o fue cancelada.'],
+  'Bad position.': ['Position non valide.', 'Ubicación no válida.'],
+  'Too many incorrect PIN attempts. Try again in 15 minutes.': ['Trop de codes erronés. Réessayez dans 15 minutes.', 'Demasiados códigos erróneos. Intente de nuevo en 15 minutos.'],
+  'Incorrect PIN. Check the customer tracking page and try again.': ['Code erroné. Vérifiez la page de suivi du client et réessayez.', 'Código incorrecto. Revise la página de seguimiento del cliente e intente de nuevo.'],
+  'Signature or photo not accepted (PNG or JPEG, 200 KB at most).': ['Signature ou photo refusée (PNG ou JPEG, 200 Ko au plus).', 'Firma o foto rechazada (PNG o JPEG, 200 KB como máximo).'],
+  'Available after the delivery.': ['Possible après la livraison.', 'Disponible después de la entrega.'],
+  'Thank you, your review is already saved.': ['Merci, votre avis est déjà enregistré.', 'Gracias, su opinión ya está guardada.'],
+};
+export function apiError(lang: PLang, message: unknown): string {
+  const known = ERRORS[String(message)];
+  if (lang === 'en') return typeof message === 'string' && message ? message : 'Something went wrong. Please try again.';
+  return known ? known[lang === 'es' ? 1 : 0] : tr(lang, 'Une erreur est survenue. Réessayez.', '', 'Ocurrió un error. Intente de nuevo.');
+}
+
 /** Only a TR4CKER private link may be the way back after a language change (no open redirect). */
 export function safeBack(v: unknown): string | null {
   const s = String(v ?? '');

@@ -5,7 +5,7 @@
 // (so the restaurant can add up tips per courier), what the location is used for before it is shared (Law 25), and the
 // payment left to collect at the door when the linked Clover order is not paid.
 import { useEffect, useRef, useState } from 'react';
-import type { PLang } from '@/lib/domain/public-i18n';
+import { apiError, type PLang } from '@/lib/domain/public-i18n';
 import { ProofCapture } from './ProofCapture';
 
 const T = (lang: PLang, fr: string, en: string, es: string) => (lang === 'en' ? en : lang === 'es' ? es : fr);
@@ -24,8 +24,12 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
   async function send(action: string, extra: Record<string, string | number> = {}) {
     const res = await fetch('/api/track/courier', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, action, ...extra }) }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
-    if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); setPin(''); } else setMsg(j.error ?? t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
+    if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); setPin(''); } else setMsg(res ? apiError(lang, j.error) : t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
   }
+  // The button that changed the status disappears: move the focus to the new status instead of losing it.
+  const state = useRef<HTMLParagraphElement>(null);
+  const first = useRef(initial);
+  useEffect(() => { if (status !== first.current) { first.current = status; state.current?.focus(); } }, [status]);
   useEffect(() => {
     if (status !== 'picked_up' || !('geolocation' in navigator)) return;
     const id = navigator.geolocation.watchPosition((p) => {
@@ -41,29 +45,29 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     <section>
       <h1>{label}</h1>
       {address && <p style={{ fontSize: 20 }}>{address} · <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer">Maps</a></p>}
-      <p className="muted">{status === 'created' ? t('À ramasser', 'To pick up', 'Por recoger') : status === 'picked_up' ? t('En route — position partagée', 'On the way — location shared', 'En camino — ubicación compartida') : status === 'delivered' ? t('Livrée', 'Delivered', 'Entregado') : t('Annulée', 'Cancelled', 'Cancelado')}</p>
+      <p className="muted" ref={state} tabIndex={-1}>{status === 'created' ? t('À ramasser', 'To pick up', 'Por recoger') : status === 'picked_up' ? t('En route — position partagée', 'On the way — location shared', 'En camino — ubicación compartida') : status === 'delivered' ? t('Livrée', 'Delivered', 'Entregado') : t('Annulée', 'Cancelled', 'Cancelado')}</p>
       {payment && status !== 'delivered' && status !== 'cancelled' && <p className="banner banner-info">{payment}</p>}
       {status === 'created' && (
-        <>
+        <form onSubmit={(e) => { e.preventDefault(); void send('picked_up', name.trim() ? { courierName: name.trim() } : {}); }}>
           <label style={{ display: 'block', margin: '12px 0' }}>{t('Votre prénom (facultatif, pour vos pourboires)', 'Your first name (optional, for your tips)', 'Su nombre (opcional, para sus propinas)')}
             <input value={name} maxLength={30} autoComplete="given-name" onChange={(e) => setName(e.target.value)} style={{ display: 'block', width: '100%', minHeight: 48, fontSize: 18 }} />
           </label>
           <p className="muted small">{t('En touchant « Ramassée », la position de ce téléphone est envoyée au client toutes les 20 secondes, jusqu’à « Livrée », puis effacée.', 'When you tap “Picked up”, this phone’s position is sent to the customer every 20 seconds until “Delivered”, then erased.', 'Al tocar «Recogido», la ubicación de este teléfono se envía al cliente cada 20 segundos hasta «Entregado» y luego se borra.')}</p>
-          <button style={big} onClick={() => send('picked_up', name.trim() ? { courierName: name.trim() } : {})}>{t('Ramassée', 'Picked up', 'Recogido')}</button>
-        </>
+          <button type="submit" style={big}>{t('Ramassée', 'Picked up', 'Recogido')}</button>
+        </form>
       )}
       {status === 'picked_up' && (
-        <>
+        <form onSubmit={(e) => { e.preventDefault(); void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
           {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}
             <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
           </label>}
           {allowProof && <ProofCapture lang={lang} value={proof} />}
-          <button style={big} disabled={requiresPin && pin.length !== 6} onClick={() => send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current })}>{t('Livrée', 'Delivered', 'Entregado')}</button>
-        </>
+          <button type="submit" style={big} disabled={requiresPin && pin.length !== 6}>{t('Livrée', 'Delivered', 'Entregado')}</button>
+        </form>
       )}
       {status === 'delivered' && <p className="banner banner-info" role="status">{t('Remise confirmée. Merci ! Vous pouvez fermer cette page.', 'Handoff confirmed. Thank you! You can close this page.', 'Entrega confirmada. ¡Gracias! Puede cerrar esta página.')}</p>}
       {status === 'cancelled' && <p className="banner banner-warn">{t('Cette livraison a été annulée : rien à remettre.', 'This delivery was cancelled: nothing to hand over.', 'Esta entrega fue cancelada: no hay nada que entregar.')}</p>}
-      {msg && <p className="banner banner-warn">{msg}</p>}
+      {msg && <p className="banner banner-warn" role="alert">{msg}</p>}
     </section>
   );
 }

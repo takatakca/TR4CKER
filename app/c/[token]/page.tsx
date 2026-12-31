@@ -27,7 +27,7 @@ export default async function CourierPage({ params }: { params: Promise<{ token:
       </PublicFrame>
     );
   }
-  const fmt = (c: number) => new Intl.NumberFormat(locale(lang), { style: 'currency', currency: 'CAD' }).format(c / 100);
+  const fmt = (c: number) => new Intl.NumberFormat(locale(lang), { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' }).format(c / 100);
   const allowProof = merchantTier(await getMerchant(f.merchantId)) === 'vip';
   return (
     <PublicFrame lang={lang} back={safeBack(`/c/${token}`)} audience="courier" help={help}>

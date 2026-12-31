@@ -39,7 +39,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
     [d.status === 'delivered', tr(lang, 'Livrée', 'Delivered', 'Entregado')],
   ];
   const ago = d.lastPos ? Math.max(0, Math.round((Date.now() - Date.parse(d.lastPos.at)) / 60000)) : null;
-  const fmt = (c: number) => new Intl.NumberFormat(locale(lang), { style: 'currency', currency: 'CAD' }).format(c / 100);
+  const fmt = (c: number) => new Intl.NumberFormat(locale(lang), { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' }).format(c / 100);
   const pay = d.status === 'delivered' || d.status === 'cancelled' ? null : paymentLine(d.clover, lang, fmt);
   return (
     <PublicFrame lang={lang} back={back} audience="customer" help={help}>
