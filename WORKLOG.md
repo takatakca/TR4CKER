@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-31 | PERSO (Claude cloud) | claude/defauts-visibles-20261231 → PR brouillon | code écrit ; tests à Taktak | liste des livraisons lisible sur téléphone (liens et annulation visibles) | Taktak : tests
 - 2026-12-31 | Claude (cloud) | claude/textes-legaux-20261231 → PR brouillon | à valider | conditions FR/EN, fiche Clover, confidentialité (preuve de remise) | validation par le propriétaire et le responsable Loi 25 ; rien de soumis
 - 2026-12-31 | PERSO (Claude cloud) | claude/vip-fonctions-20261231 → PR #13 | à relire | écran de preuve (30 jours), photo réduite jusqu'à la limite au lieu de bloquer la livraison ; tests et essai navigateur local | oui du propriétaire avant fusion
 - 2026-12-31 | Claude (cloud) | claude/vip-fonctions-20261231 → PR brouillon | à relire | preuve de remise (signature/photo, 30 jours) et export comptable CSV (VIP) ; 88/88, essai local 24/24 avec faux Clover ; ne pas fusionner sans les textes de confidentialité mis à jour | textes, essai sur marchand de test, oui du propriétaire
