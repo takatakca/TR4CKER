@@ -27,7 +27,9 @@ export async function POST(req: Request) {
   if (!r.ok) return fail(say(langOf(req), r.error));
   const base = cloverConfig.appBaseUrl || new URL(req.url).origin;
   // An order id was given but nothing could be read from Clover: say it, payment and tip would stay empty.
-  return ok({ delivery: view(r.delivery, base), unread: !!r.delivery.orderRef && !r.delivery.clover });
+  return ok({ delivery: view(r.delivery, base), unread: !!r.delivery.orderRef && !r.delivery.clover,
+    // Allowed, but said: two deliveries under one number are easy to mix up.
+    twin: (await listDeliveries(c.merchantId)).some((d) => d.id !== r.delivery.id && d.label === r.delivery.label && d.status !== 'cancelled') });
 }
 
 export async function DELETE(req: Request) {

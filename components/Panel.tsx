@@ -24,7 +24,9 @@ const STATUS: Record<string, [string, string, 'plain' | 'brand' | 'ok' | 'warn']
 export async function Panel(props: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
   const lines = (SCREEN_HELP[props.section] ?? []).map(([fr, en]) => pick(props.ctx.lang, fr, en));
   const cancelled = props.query?.fait === 'livraison';
-  return <>{cancelled && <Done text={pick(props.ctx.lang, 'Livraison annulée : ses liens ne fonctionnent plus.', 'Delivery cancelled: its links no longer work.')} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /></>;
+  const gone = cancelled ? (await listDeliveries(props.ctx.merchantId!, 31 * 24)).find((d) => d.id === props.query?.qui) : undefined;
+  const name = gone ? ` ${[gone.label, gone.customerFirstName].filter(Boolean).join(' · ')}` : '';
+  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /></>;
 }
 
 function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
@@ -57,6 +59,9 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
   );
 }
 
+/** Enough to tell two deliveries apart: number, customer, address and time. */
+const who = (d: Delivery, time: (iso: string) => string) => [d.label, d.customerFirstName, d.address, time(d.createdAt)].filter(Boolean).join(' · ');
+
 function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[]; actions: boolean; proofs?: Set<string> }) {
   const { lang } = ctx;
   const base = cloverConfig.appBaseUrl || '';
@@ -71,7 +76,7 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
         <li key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
           <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
           <div style={{ flex: '1 1 110px', minWidth: 0 , overflowWrap: 'anywhere' }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
-          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RemoveButton lang={lang} done="livraison" url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</div>
+          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RemoveButton lang={lang} done="livraison" url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} who={d.id} confirm={pick(lang, `Annuler la livraison ${who(d, time)} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${who(d, time)}? The links will stop working.`)} />}</div>
         </li>
       );
     })}</ul>
@@ -124,7 +129,7 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
         { name: 'customerFirstName', label: pick(lang, 'Prénom du client', 'Customer first name') },
         { name: 'address', label: pick(lang, 'Adresse', 'Address') },
       ]} submit={pick(lang, 'Créer les liens', 'Create the links')}
-        result={pick(lang, '{unread?Attention : commande introuvable dans Clover, le paiement et le pourboire ne seront pas lus. Vérifiez l’ID (13 lettres ou chiffres).\n|}Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', '{unread?Warning: order not found in Clover, payment and tip will not be read. Check the ID (13 letters or digits).\n|}Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} />
+        result={pick(lang, '{twin?Attention : une autre livraison des dernières 24 h porte ce numéro.\n|}{unread?Attention : commande introuvable dans Clover, le paiement et le pourboire ne seront pas lus. Vérifiez l’ID (13 lettres ou chiffres).\n|}Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', '{twin?Warning: another delivery of the last 24 h has this number.\n|}{unread?Warning: order not found in Clover, payment and tip will not be read. Check the ID (13 letters or digits).\n|}Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} />
     </Card>
   );
 }
@@ -183,7 +188,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
         <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={r.tippedDeliveries} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
       </div>
       {r.deliveries > 0 && <ListTools lang={lang} path="/app/tips" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Livreur ou numéro', 'Courier or number')} found={tipped.length} total={r.rows.length} />}
-      <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link. Tips come from the order’s payments in Clover.')}>
+      <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien : deux livreurs au même prénom sont additionnés. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link: two couriers with the same first name are added together. Tips come from the order’s payments in Clover.')}>
         {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période. Les pourboires apparaissent après la remise.', 'No delivered delivery in the period. Tips show after the handoff.')}</Empty> : couriers.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livreur', 'Courier')}</th><th className="right">{pick(lang, 'Pourboires', 'Tips')}</th></tr></thead>
             <tbody>{couriers.map((c) => <tr key={c.name ?? '—'}><td style={{ overflowWrap: 'anywhere' }}>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${c.deliveries} livraison${c.deliveries > 1 ? 's' : ''}, ${c.tipped} avec pourboire`, `${c.deliveries} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${c.tipped} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
@@ -217,7 +222,7 @@ async function Reviews({ ctx, query }: { ctx: PageCtx; query?: Query }) {
       <Card title={pick(lang, 'Avis des 7 derniers jours', 'Reviews of the last 7 days')} icon="chat" right={<Badge>{rated.length}</Badge>}>
         {rated.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun avis pour l’instant. Le client peut en laisser un sur sa page de suivi après la remise.', 'No review yet. The customer can leave one on the tracking page after the handoff.')}</Empty> : found.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>#</th><th>{pick(lang, 'Note', 'Rating')}</th><th>{pick(lang, 'Commentaire (privé)', 'Comment (private)')}</th></tr></thead>
-            <tbody>{found.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}</td><td>{'★'.repeat(d.rating ?? 0)}</td><td style={{ overflowWrap: 'anywhere' }}>{d.feedback ?? '—'}</td></tr>)}</tbody></table></div>
+            <tbody>{found.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{[d.customerFirstName, new Date(d.createdAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: appTimeZone() })].filter(Boolean).join(' · ')}</div></td><td>{'★'.repeat(d.rating ?? 0)}</td><td style={{ overflowWrap: 'anywhere' }}>{d.feedback ?? '—'}</td></tr>)}</tbody></table></div>
         )}
       </Card>
     </>

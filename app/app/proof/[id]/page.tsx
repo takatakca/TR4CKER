@@ -25,7 +25,7 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
     if (!allowed) body = <NotAllowed lang={lang} role={ctx.role} need={ctx.policy?.min['deliveries.proof'] ?? 'owner'} />;
     else {
       const [proof, doc] = await Promise.all([getProof(ctx.merchantId!, id), getStore().get<Delivery>(DELIVERIES, id)]);
-      const label = doc && doc.merchantId === ctx.merchantId ? doc.data.label : '';
+      const label = doc && doc.merchantId === ctx.merchantId ? [doc.data.label, doc.data.customerFirstName].filter(Boolean).join(' · ') : '';
       body = !proof ? (
         <Card title={pick(lang, 'Preuve', 'Proof')} icon="shield"><Empty icon="shield">{pick(lang, 'Aucune preuve pour cette livraison (les preuves sont effacées après 30 jours).', 'No proof for this delivery (proofs are erased after 30 days).')}</Empty></Card>
       ) : (
