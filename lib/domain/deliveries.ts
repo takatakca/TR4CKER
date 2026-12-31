@@ -9,6 +9,8 @@ import crypto from 'node:crypto';
 import type { CloverEvent } from '../hooks';
 import { hmacHex, openSecret, randomToken, safeEqual, sealSecret } from '../core/crypto';
 import { getStore } from '../core/store';
+import { getMerchant, merchantTier } from '../clover/oauth';
+import { parseImage, saveProof, sweepProofs } from './proof';
 import { isCloverId, orderOfPayment, readOrder, type OrderInfo } from './clover-order';
 
 export type DStatus = 'created' | 'picked_up' | 'delivered' | 'cancelled';
@@ -91,7 +93,7 @@ export function links(d: Delivery, base: string): { courier: string | null; trac
 
 const save = (mid: string, d: Delivery) => getStore().put(DELIVERIES, d.id, mid, d, d.createdAt);
 
-export async function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
+export async function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
   const f = await byToken(token, 'courier');
   if (!f) return { ok: false, error: 'Unknown link.', status: 404 };
   const d = { ...f.d };
@@ -120,6 +122,12 @@ export async function courierUpdate(token: string, action: 'picked_up' | 'delive
         await save(f.merchantId, d);
         return { ok: false, error: d.recipientPinLockedUntil ? 'Too many incorrect PIN attempts. Try again in 15 minutes.' : 'Incorrect PIN. Check the customer tracking page and try again.', status: d.recipientPinLockedUntil ? 429 : 400 };
       }
+    }
+    // Optional proof (VIP only; ignored for other plans). A bad image stops the confirmation so the courier can retry.
+    if ((extra.signature || extra.photo) && merchantTier(await getMerchant(f.merchantId)) === 'vip') {
+      const sig = parseImage(extra.signature); const photo = parseImage(extra.photo);
+      if (!sig.ok || !photo.ok) return { ok: false, error: 'Signature or photo not accepted (PNG or JPEG, 200 KB at most).' };
+      await saveProof(f.merchantId, d.id, sig.url, photo.url);
     }
     d.status = 'delivered'; d.deliveredAt = now; d.lastPos = null;
     d.recipientPinHash = ''; d.recipientPinSalt = ''; d.recipientPinSealed = ''; d.recipientPinFailedAttempts = 0; d.recipientPinLockedUntil = null;
@@ -165,7 +173,7 @@ export async function fromFoodHub(order: any): Promise<boolean> {
 
 /** /api/cron: positions over 6 h are dropped; ended delivery links and recipient PINs expire after 48 h. */
 export async function sweep(now = Date.now()): Promise<{ cleared: number }> {
-  let cleared = 0;
+  let cleared = await sweepProofs(now);
   for (const doc of await getStore().list<Delivery>(DELIVERIES, { since: new Date(now - 7 * 86400_000).toISOString(), limit: 10_000 })) {
     const d = doc.data;
     const ended = d.deliveredAt ?? (d.status === 'cancelled' ? d.createdAt : null);

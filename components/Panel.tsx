@@ -19,6 +19,7 @@ export async function Panel({ ctx, section, query }: { ctx: PageCtx; section: st
     case 'deliveries': return <History ctx={ctx} days={query?.days === '7' ? 7 : 1} />;
     case 'tips': return <Tips ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} />;
     case 'reviews': return <Reviews ctx={ctx} />;
+    case 'accounting': return <Accounting ctx={ctx} />;
     default: return null;
   }
 }
@@ -111,6 +112,15 @@ async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 }) {
     <Card title={days === 7 ? pick(lang, '7 derniers jours', 'Last 7 days') : pick(lang, 'Dernières 24 heures', 'Last 24 hours')} icon="list"
       right={<div className="row"><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a></div>}>
       {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : <Table ctx={ctx} list={list} actions />}
+    </Card>
+  );
+}
+
+function Accounting({ ctx }: { ctx: PageCtx }) {
+  const { lang } = ctx;
+  return (
+    <Card title={pick(lang, 'Export comptable', 'Accounting export')} icon="download" sub={pick(lang, 'Sans nom ni adresse de client. Les montants viennent des commandes Clover liées.', 'No customer name or address. Amounts come from the linked Clover orders.')}>
+      <div className="row">{[7, 31, 92].map((d) => <a key={d} className="btn" href={`/api/deliveries/export?days=${d}`}>{d} {pick(lang, 'jours', 'days')}</a>)}</div>
     </Card>
   );
 }
