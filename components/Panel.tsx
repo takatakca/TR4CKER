@@ -55,8 +55,8 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
       const [fr, en, tone] = STATUS[d.status];
       return (
         <li key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
-          <div style={{ flex: '1 1 150px', minWidth: 0 }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
-          <div style={{ flex: '1 1 110px', minWidth: 0 }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
+          <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
+          <div style={{ flex: '1 1 110px', minWidth: 0 , overflowWrap: 'anywhere' }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
           <div className="row" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</div>
         </li>
       );
@@ -139,13 +139,13 @@ async function Tips({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
       <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link. Tips come from the order’s payments in Clover.')}>
         {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période.', 'No delivered delivery in the period.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livreur', 'Courier')}</th><th className="right">{pick(lang, 'Pourboires', 'Tips')}</th></tr></thead>
-            <tbody>{r.byCourier.map((c) => <tr key={c.name ?? '—'}><td>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${c.deliveries} livraison${c.deliveries > 1 ? 's' : ''}, ${c.tipped} avec pourboire`, `${c.deliveries} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${c.tipped} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
+            <tbody>{r.byCourier.map((c) => <tr key={c.name ?? '—'}><td style={{ overflowWrap: 'anywhere' }}>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${c.deliveries} livraison${c.deliveries > 1 ? 's' : ''}, ${c.tipped} avec pourboire`, `${c.deliveries} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${c.tipped} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title={pick(lang, 'Par livraison', 'Per delivery')} icon="list">
         {r.rows.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun pourboire lu dans Clover sur la période. Seules les livraisons liées à un ID de commande Clover en ont.', 'No tip read from Clover in the period. Only deliveries linked to a Clover order ID have one.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livraison', 'Delivery')}</th><th className="right">{pick(lang, 'Commande', 'Order')}</th><th className="right">{pick(lang, 'Pourboire', 'Tip')}</th></tr></thead>
-            <tbody>{r.rows.map((d) => <tr key={d.id}><td>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
+            <tbody>{r.rows.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
     </>
@@ -166,7 +166,7 @@ async function Reviews({ ctx }: { ctx: PageCtx }) {
       <Card title={pick(lang, 'Avis des 7 derniers jours', 'Reviews of the last 7 days')} icon="chat">
         {rated.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun avis pour l’instant.', 'No review yet.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>#</th><th>{pick(lang, 'Note', 'Rating')}</th><th>{pick(lang, 'Commentaire (privé)', 'Comment (private)')}</th></tr></thead>
-            <tbody>{rated.map((d) => <tr key={d.id}><td>{d.label}</td><td>{'★'.repeat(d.rating ?? 0)}</td><td>{d.feedback ?? '—'}</td></tr>)}</tbody></table></div>
+            <tbody>{rated.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}</td><td>{'★'.repeat(d.rating ?? 0)}</td><td style={{ overflowWrap: 'anywhere' }}>{d.feedback ?? '—'}</td></tr>)}</tbody></table></div>
         )}
       </Card>
     </>

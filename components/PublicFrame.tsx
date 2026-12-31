@@ -54,7 +54,7 @@ function PrivacyNotice({ lang, audience }: { lang: PLang; audience: Audience }) 
 
 export function PublicFrame({ lang, back, audience, help, children }: { lang: PLang; back: string | null; audience: Audience; help: Array<[string, string]>; children: ReactNode }) {
   return (
-    <main lang={lang} style={{ paddingBottom: 88 }}>
+    <main lang={lang} style={{ paddingBottom: 88 , overflowWrap: 'anywhere' }}>
       <LangBar lang={lang} back={back} />
       {children}
       <PrivacyNotice lang={lang} audience={audience} />
