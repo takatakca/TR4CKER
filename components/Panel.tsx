@@ -1,3 +1,6 @@
+import { matches, param, type Query } from '@/lib/domain/search';
+import { ListTools, type Choice } from './ListTools';
+import { PrintButton } from './PrintButton';
 import { appTimeZone } from '@/lib/core/time';
 import { cloverConfig } from '@/lib/clover/config';
 import { tierAtLeast } from '@/lib/app';
@@ -16,11 +19,11 @@ const STATUS: Record<string, [string, string, 'plain' | 'brand' | 'ok' | 'warn']
 
 export async function Panel({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
   switch (section) {
-    case '': return <InProgress ctx={ctx} />;
+    case '': return <InProgress ctx={ctx} query={query} />;
     case 'new': return <NewDelivery ctx={ctx} />;
-    case 'deliveries': return <History ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} />;
-    case 'tips': return <Tips ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} />;
-    case 'reviews': return <Reviews ctx={ctx} />;
+    case 'deliveries': return <History ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} query={query} />;
+    case 'tips': return <Tips ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} query={query} />;
+    case 'reviews': return <Reviews ctx={ctx} query={query} />;
     case 'accounting': return <Accounting ctx={ctx} />;
     default: return null;
   }
@@ -58,18 +61,20 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
         <li key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
           <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
           <div style={{ flex: '1 1 110px', minWidth: 0 , overflowWrap: 'anywhere' }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
-          <div className="row" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</div>
+          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RevokeButton url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} confirm={pick(lang, `Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`)} />}</div>
         </li>
       );
     })}</ul>
   );
 }
 
-async function InProgress({ ctx }: { ctx: PageCtx }) {
+async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
   const { lang, merchantId } = ctx;
   const list = await listDeliveries(merchantId!);
   const open = list.filter((d) => d.status === 'created' || d.status === 'picked_up');
   const rated = list.filter((d) => d.rating !== null);
+  const q = param(query, 'q'); const status = param(query, 'status');
+  const found = open.filter((d) => matches(q, d.label, d.customerFirstName, d.address, d.courierName) && (!status || d.status === status));
   return (
     <>
       <div className="grid">
@@ -78,8 +83,9 @@ async function InProgress({ ctx }: { ctx: PageCtx }) {
         <Stat label={pick(lang, 'En route', 'On the way')} value={list.filter((d) => d.status === 'picked_up').length} />
         <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', rated.length === 1 ? 'review' : 'reviews')} · 24 h`} />
       </div>
+      {open.length > 0 && <ListTools lang={lang} path="/app" q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={open.length} choices={[statusChoice(lang, status, ['created', 'picked_up'])]} />}
       <Card title={pick(lang, 'En cours', 'In progress')} icon="truck" right={ctx.can('deliveries.manage') ? <a className="btn" href="/app/new">{pick(lang, 'Nouvelle livraison', 'New delivery')}</a> : undefined}>
-        {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours.', 'No delivery in progress.')}</Empty> : <Table ctx={ctx} list={open} actions />}
+        {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours.', 'No delivery in progress.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found} actions />}
       </Card>
     </>
   );
@@ -103,16 +109,25 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
 /** Rows drawn at once: the totals use every delivery, the list stays usable on a phone. */
 const SHOWN = 100;
 
-async function History({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
+/** The status filter of the delivery lists, with the same words as the badges. */
+const statusChoice = (lang: 'fr' | 'en', value: string, among: Array<keyof typeof STATUS>): Choice => ({
+  name: 'status', label: pick(lang, 'État', 'Status'), value, options: [['', pick(lang, 'Tous', 'All')], ...among.map((s): [string, string] => [s, pick(lang, STATUS[s][0], STATUS[s][1])])],
+});
+
+async function History({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; query?: Query }) {
   const { lang, merchantId } = ctx;
   const list = await listDeliveries(merchantId!, days * 24);
-  const proofs = tierAtLeast(ctx.tier, 'vip') && ctx.can('deliveries.proof') ? await proofIds(merchantId!, list.slice(0, SHOWN).map((d) => d.id)) : undefined;
+  const q = param(query, 'q'); const status = param(query, 'status');
+  const found = list.filter((d) => matches(q, d.label, d.customerFirstName, d.address, d.courierName) && (!status || d.status === status));
+  const proofs = tierAtLeast(ctx.tier, 'vip') && ctx.can('deliveries.proof') ? await proofIds(merchantId!, found.slice(0, SHOWN).map((d) => d.id)) : undefined;
   return (
     <>
-    <div className="row" style={{ marginBottom: 16 }}><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>
+    <div className="row no-print" style={{ marginBottom: 16 }}><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>
+    {list.length > 0 && <ListTools lang={lang} path="/app/deliveries" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={list.length} choices={[statusChoice(lang, status, ['created', 'picked_up', 'delivered', 'cancelled'])]} />}
+    {list.length > 0 && <PrintButton label={pick(lang, 'Imprimer la liste', 'Print the list')} />}
     <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list">
-      {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : <Table ctx={ctx} list={list.slice(0, SHOWN)} actions proofs={proofs} />}
-      {list.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${list.length} sont affichées. L’export comptable (forfait VIP) les donne toutes.`, `Showing the ${SHOWN} most recent of ${list.length}. The accounting export (VIP plan) has them all.`)}</p>}
+      {list.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison sur la période.', 'No delivery in the period.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found.slice(0, SHOWN)} actions proofs={proofs} />}
+      {found.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${found.length} sont affichées. L’export comptable (forfait VIP) les donne toutes.`, `Showing the ${SHOWN} most recent of ${found.length}. The accounting export (VIP plan) has them all.`)}</p>}
     </Card>
     </>
   );
@@ -127,10 +142,13 @@ function Accounting({ ctx }: { ctx: PageCtx }) {
   );
 }
 
-async function Tips({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
+async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; query?: Query }) {
   const { lang, merchantId } = ctx;
   const r = await tipsReport(merchantId!, days);
   const period = days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`);
+  const q = param(query, 'q');
+  const couriers = r.byCourier.filter((c) => matches(q, c.name ?? pick(lang, 'Sans nom', 'No name')));
+  const tipped = r.rows.filter((d) => matches(q, d.label, d.courierName));
   return (
     <>
       <div className="row" style={{ marginBottom: 16 }}>
@@ -141,27 +159,30 @@ async function Tips({ ctx, days }: { ctx: PageCtx; days: 1 | 7 | 30 }) {
         <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={r.deliveries} />
         <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={r.tippedDeliveries} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
       </div>
+      {r.deliveries > 0 && <ListTools lang={lang} path="/app/tips" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Livreur ou numéro', 'Courier or number')} found={tipped.length} total={r.rows.length} />}
       <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link. Tips come from the order’s payments in Clover.')}>
-        {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période.', 'No delivered delivery in the period.')}</Empty> : (
+        {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période.', 'No delivered delivery in the period.')}</Empty> : couriers.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livreur', 'Courier')}</th><th className="right">{pick(lang, 'Pourboires', 'Tips')}</th></tr></thead>
-            <tbody>{r.byCourier.map((c) => <tr key={c.name ?? '—'}><td style={{ overflowWrap: 'anywhere' }}>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${c.deliveries} livraison${c.deliveries > 1 ? 's' : ''}, ${c.tipped} avec pourboire`, `${c.deliveries} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${c.tipped} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
+            <tbody>{couriers.map((c) => <tr key={c.name ?? '—'}><td style={{ overflowWrap: 'anywhere' }}>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${c.deliveries} livraison${c.deliveries > 1 ? 's' : ''}, ${c.tipped} avec pourboire`, `${c.deliveries} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${c.tipped} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title={pick(lang, 'Par livraison', 'Per delivery')} icon="list">
-        {r.rows.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun pourboire lu dans Clover sur la période. Seules les livraisons liées à un ID de commande Clover en ont.', 'No tip read from Clover in the period. Only deliveries linked to a Clover order ID have one.')}</Empty> : (
+        {r.rows.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun pourboire lu dans Clover sur la période. Seules les livraisons liées à un ID de commande Clover en ont.', 'No tip read from Clover in the period. Only deliveries linked to a Clover order ID have one.')}</Empty> : tipped.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livraison', 'Delivery')}</th><th className="right">{pick(lang, 'Commande', 'Order')}</th><th className="right">{pick(lang, 'Pourboire', 'Tip')}</th></tr></thead>
-            <tbody>{r.rows.slice(0, SHOWN).map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: appTimeZone() }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
+            <tbody>{tipped.slice(0, SHOWN).map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: appTimeZone() }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
         )}
-        {r.rows.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${r.rows.length} sont affichées ; les totaux les comptent toutes.`, `Showing the ${SHOWN} most recent of ${r.rows.length}; the totals count them all.`)}</p>}
+        {tipped.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${tipped.length} sont affichées ; les totaux les comptent toutes.`, `Showing the ${SHOWN} most recent of ${tipped.length}; the totals count them all.`)}</p>}
       </Card>
     </>
   );
 }
 
-async function Reviews({ ctx }: { ctx: PageCtx }) {
+async function Reviews({ ctx, query }: { ctx: PageCtx; query?: Query }) {
   const { lang, merchantId } = ctx;
   const [s, list] = await Promise.all([getSettings(merchantId!), listDeliveries(merchantId!, 7 * 24)]);
   const rated = list.filter((d) => d.rating !== null);
+  const q = param(query, 'q'); const note = param(query, 'note');
+  const found = rated.filter((d) => (!note || (note === 'low' ? d.rating! <= 3 : d.rating! >= 4)) && matches(q, d.label, d.feedback, d.courierName));
   return (
     <>
       <Card title={pick(lang, 'Où vont les bons avis', 'Where good reviews go')} icon="star" sub={pick(lang, '4–5 étoiles : le client est invité sur votre page Google. 1–3 : l’avis reste ici, privé, pour vous.', '4–5 stars: the customer is invited to your Google page. 1–3: the review stays here, private, for you.')}>
@@ -169,10 +190,11 @@ async function Reviews({ ctx }: { ctx: PageCtx }) {
           ? <ApiForm action="/api/deliveries/settings" method="PUT" fields={[{ name: 'googleReviewUrl', label: pick(lang, 'Lien d’avis Google', 'Google review link'), type: 'url', defaultValue: s.googleReviewUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Enregistré.', 'Saved.')} />
           : <p className="muted">{s.googleReviewUrl ?? pick(lang, 'Aucun lien pour l’instant.', 'No link yet.')}</p>}
       </Card>
-      <Card title={pick(lang, 'Avis des 7 derniers jours', 'Reviews of the last 7 days')} icon="chat">
-        {rated.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun avis pour l’instant.', 'No review yet.')}</Empty> : (
+      {rated.length > 0 && <ListTools lang={lang} path="/app/reviews" q={q} placeholder={pick(lang, 'Numéro, livreur ou commentaire', 'Number, courier or comment')} found={found.length} total={rated.length} choices={[{ name: 'note', label: pick(lang, 'Note', 'Rating'), value: note, options: [['', pick(lang, 'Toutes', 'All')], ['low', pick(lang, '1 à 3 étoiles', '1 to 3 stars')], ['high', pick(lang, '4 et 5 étoiles', '4 and 5 stars')]] }]} />}
+      <Card title={pick(lang, 'Avis des 7 derniers jours', 'Reviews of the last 7 days')} icon="chat" right={<Badge>{rated.length}</Badge>}>
+        {rated.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun avis pour l’instant.', 'No review yet.')}</Empty> : found.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>#</th><th>{pick(lang, 'Note', 'Rating')}</th><th>{pick(lang, 'Commentaire (privé)', 'Comment (private)')}</th></tr></thead>
-            <tbody>{rated.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}</td><td>{'★'.repeat(d.rating ?? 0)}</td><td style={{ overflowWrap: 'anywhere' }}>{d.feedback ?? '—'}</td></tr>)}</tbody></table></div>
+            <tbody>{found.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}</td><td>{'★'.repeat(d.rating ?? 0)}</td><td style={{ overflowWrap: 'anywhere' }}>{d.feedback ?? '—'}</td></tr>)}</tbody></table></div>
         )}
       </Card>
     </>
