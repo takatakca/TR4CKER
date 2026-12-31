@@ -11,6 +11,7 @@ import { hmacHex, openSecret, randomToken, safeEqual, sealSecret } from '../core
 import { getStore } from '../core/store';
 import { getMerchant, merchantTier } from '../clover/oauth';
 import { parseImage, saveProof, sweepProofs } from './proof';
+import { listAll } from './all';
 import { oneAtATime } from './lock';
 import { isCloverId, orderOfPayment, readOrder, type OrderInfo } from './clover-order';
 
@@ -174,7 +175,7 @@ async function feedbackStep(token: string, rating: number, comment: unknown): Pr
 }
 
 export async function listDeliveries(mid: string, hours = 24): Promise<Delivery[]> {
-  return (await getStore().list<Delivery>(DELIVERIES, { merchantId: mid, since: new Date(Date.now() - hours * 3600_000).toISOString(), limit: 10_000 })).map((x) => x.data);
+  return (await listAll<Delivery>(DELIVERIES, { merchantId: mid, since: new Date(Date.now() - hours * 3600_000).toISOString() })).map((x) => x.data);
 }
 
 /** Food Hub: a direct (own-fleet) delivery order → its delivery, once. */
@@ -200,7 +201,7 @@ export async function sweep(now = Date.now()): Promise<{ cleared: number }> {
   }
   // Law 25 (2026-12-07): the customer's first name and address are erased 30 days after the delivery ended; the delivery
   // itself (number, times, courier, Clover amounts, rating) stays for the merchant's reports.
-  for (const doc of await getStore().list<Delivery>(DELIVERIES, { since: new Date(now - 60 * 86400_000).toISOString(), until: new Date(now - 30 * 86400_000).toISOString(), limit: 10_000 })) {
+  for (const doc of await listAll<Delivery>(DELIVERIES, { since: new Date(now - 60 * 86400_000).toISOString(), until: new Date(now - 30 * 86400_000).toISOString() })) {
     const d = doc.data;
     const ended = d.deliveredAt ?? (d.status === 'cancelled' ? d.createdAt : null);
     if (ended && now - Date.parse(ended) > CUSTOMER_KEEP_DAYS * 86400_000 && (d.customerFirstName || d.address)) {
