@@ -11,6 +11,8 @@ export function HelpBubble({ label, close, title, items }: { label: string; clos
   const [open, setOpen] = useState(false);
   const [aside, setAside] = useState(false);
   const me = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
+  const shut = () => { setOpen(false); me.current?.focus(); };
   useEffect(() => {
     let frame = 0;
     const check = () => {
@@ -35,7 +37,8 @@ export function HelpBubble({ label, close, title, items }: { label: string; clos
   }, []);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    closer.current?.focus(); // the panel sits before the button in the page: bring the keyboard into it
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); me.current?.focus(); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
@@ -46,7 +49,7 @@ export function HelpBubble({ label, close, title, items }: { label: string; clos
         <div data-help role="dialog" aria-modal="false" aria-label={title} style={{ ...edge, bottom: 'calc(60px + env(safe-area-inset-bottom))', width: 'min(320px, calc(100vw - 24px))', maxHeight: '60vh', overflowY: 'auto', padding: '14px 16px', borderRadius: 14, border: '1px solid var(--line-strong)', background: 'var(--midnight)', boxShadow: '0 12px 32px rgba(0,0,0,.45)', fontSize: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <strong>{title}</strong>
-            <button type="button" className="ghost" onClick={() => setOpen(false)} aria-label={close} style={{ minHeight: 32, padding: '2px 10px' }}>×</button>
+            <button ref={closer} type="button" className="ghost" onClick={shut} aria-label={close} style={{ minHeight: 32, padding: '2px 10px' }}>×</button>
           </div>
           {items.map(([q, a]) => <div key={q} style={{ marginTop: 10 }}><div style={{ fontWeight: 700 }}>{q}</div><div className="muted">{a}</div></div>)}
         </div>

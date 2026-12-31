@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-31 | PERSO (Claude cloud) | claude/espagnol-clavier-20261231 → PR brouillon | code écrit ; tests à Taktak | erreurs des pages publiques en FR/ES, montant « 47,00 $ », Entrée sur la page livreur, focus de l’aide | Taktak : tests ; politique de confidentialité sans version espagnole
 - 2026-12-31 | PERSO (Claude cloud) | claude/ecran-etroit-20261231 → PR brouillon | code écrit ; tests à Taktak | écran étroit et zoom 200 % : liste des livraisons qui se replie, boutons de période hors du titre | Taktak : tests
 - 2026-12-31 | PERSO (Claude cloud) | claude/anglais-20261231 → PR brouillon | code écrit ; tests à Taktak | « 1 review » et ponctuation en anglais | Taktak : tests
 - 2026-12-31 | PERSO (Claude cloud) | claude/avis-perdu-20261231 → PR brouillon | code écrit ; tests de finition à Taktak | avis client effacé par la relecture Clover (10 sur 30 à l’essai) ; fin de course du livreur ; pourboires lisibles sur téléphone | Taktak : vérifier ; bogue présent sur main
