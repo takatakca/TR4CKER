@@ -1,6 +1,6 @@
 # Politique de confidentialité — TR4CKER by TAKATAK
 
-**Version du 7 décembre 2026.** Cette politique décrit ce que l’application TR4CKER by TAKATAK (suivi de livraison pour les commerçants Clover) fait des renseignements personnels, conformément à la Loi sur la protection des renseignements personnels dans le secteur privé du Québec (Loi 25). English version: /legal/privacy.
+**Version proposée du 31 décembre 2026 (à valider).** Cette politique décrit ce que l’application TR4CKER by TAKATAK (suivi de livraison pour les commerçants Clover) fait des renseignements personnels, conformément à la Loi sur la protection des renseignements personnels dans le secteur privé du Québec (Loi 25). English version: /legal/privacy.
 
 ## Responsable de la protection des renseignements personnels
 
@@ -22,6 +22,7 @@ Pour toute question ou demande : [takatak.ca@gmail.com](mailto:takatak.ca@gmail.
 - **Position du téléphone du livreur, entre « Ramassée » et « Livrée », toutes les 20 secondes** (livreur) — Montrer au client où en est sa livraison.
 - **Prénom du livreur (facultatif)** (livreur) — Additionner les pourboires par livreur pour le commerçant.
 - **Code de remise à six chiffres (conservé chiffré et haché)** (client) — Confirmer que la commande a été remise à la bonne personne.
+- **Signature et photo de remise, facultatives (forfait VIP)** (client) — Prouver la remise. Le livreur est invité à ne photographier aucune personne. Seuls les rôles autorisés du commerçant peuvent les consulter, et chaque consultation est journalisée.
 - **Note de 1 à 5 étoiles et commentaire facultatif** (client) — Transmettre l’avis au commerçant; une note de 4 ou 5 peut mener le client à la page Google du commerçant, s’il le choisit.
 
 Aucun renseignement n’est vendu. Aucun témoin publicitaire ni outil de mesure d’audience n’est utilisé. Les seuls témoins sont celui de la session du commerçant (dans Clover) et ceux qui gardent le choix de langue.
@@ -36,6 +37,7 @@ Le commerçant consent en installant l’application et en autorisant l’accès
 - Liens privés et code de remise : désactivés 48 heures après la fin de la livraison.
 - Prénom du client et adresse de livraison : effacés 30 jours après la fin de la livraison.
 - Journal des actions de l’équipe : 180 jours.
+- Signatures et photos de remise : effacées après 30 jours.
 - Jetons d’accès Clover : supprimés dès la désinstallation de l’application.
 - Les autres données de livraison (numéro, heures, livreur, montants, avis) restent dans le compte du commerçant pour ses rapports, jusqu’à ce qu’il en demande la suppression.
 
