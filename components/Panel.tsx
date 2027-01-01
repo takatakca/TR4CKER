@@ -114,7 +114,7 @@ async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
       {ctx.can('account.devices') && <p className="muted small no-print">{pick(lang, 'Poste de répartition sur un appareil du commerce : ouvrez ', 'Dispatch station on a store device: open ')}<a href="/dispatch">/dispatch</a>{pick(lang, ' et collez une clé créée dans ', ' and paste a key made in ')}<a href="/app/account/devices">{pick(lang, 'Compte → Appareils', 'Account → Devices')}</a>.</p>}
       <Start ctx={ctx} />
       <div className="grid">
-        <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={list.length} />
+        <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={list.filter((d) => Date.parse(d.createdAt) >= Date.now() - 24 * 3600_000).length} />
         <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={list.filter((d) => d.status === 'created').length} />
         <Stat label={pick(lang, 'En route', 'On the way')} value={list.filter((d) => d.status === 'picked_up').length} />
         <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', rated.length === 1 ? 'review' : 'reviews')} · 24 h`} />
