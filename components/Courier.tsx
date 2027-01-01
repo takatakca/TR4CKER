@@ -59,7 +59,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     <section>
       <h1>{label}</h1>
       {address && <p style={{ fontSize: 20 }}>{address} · <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer">Maps</a></p>}
-      <p className="muted" ref={state} tabIndex={-1}>{status === 'created' ? t('À ramasser', 'To pick up', 'Por recoger') : status === 'picked_up' ? t('En route — position partagée', 'On the way — location shared', 'En camino — ubicación compartida') : status === 'delivered' ? t('Livrée', 'Delivered', 'Entregado') : t('Annulée', 'Cancelled', 'Cancelado')}</p>
+      <p className="muted" ref={state} tabIndex={-1}>{status === 'created' ? t('À ramasser', 'To pick up', 'Por recoger') : status === 'picked_up' && denied ? t('En route', 'On the way', 'En camino') : status === 'picked_up' ? t('En route — position partagée', 'On the way — location shared', 'En camino — ubicación compartida') : status === 'delivered' ? t('Livrée', 'Delivered', 'Entregado') : t('Annulée', 'Cancelled', 'Cancelado')}</p>
       {payment && status !== 'delivered' && status !== 'cancelled' && <p className="banner banner-info">{payment}</p>}
       {status === 'created' && (
         <form onSubmit={(e) => { e.preventDefault(); void send('picked_up', name.trim() ? { courierName: name.trim() } : {}); }}>
