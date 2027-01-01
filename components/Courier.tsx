@@ -7,7 +7,7 @@ import { TripStatus } from './TripStatus';
 // 2026-12-07: French, English or Spanish (chosen at the top of the page), the courier's optional first name at pickup
 // (so the restaurant can add up tips per courier), what the location is used for before it is shared (Law 25), and the
 // payment left to collect at the door when the linked Clover order is not paid.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { apiError, type PLang } from '@/lib/domain/public-i18n';
 import { ProofCapture, type PhotoState } from './ProofCapture';
 
@@ -20,6 +20,9 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
   const [status, setStatus] = useState(initial);
   const [msg, setMsg] = useState('');
   const [pin, setPin] = useState('');
+  const pinHintId = useId();
+  const pinTooLong = pin.length > 6;
+  const pinIncomplete = requiresPin && pin.length !== 6;
   const [name, setName] = useState(courierName ?? '');
   const last = useRef(0);
   const [sentAt, setSentAt] = useState<number | null>(null);
@@ -123,13 +126,33 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
             )}</>}</p>
         : <p><button type="button" className="ghost" style={big} disabled={busy} onClick={() => void send('arriving')}>{t('J’arrive dans quelques minutes', 'I am a few minutes away', 'Llego en unos minutos')}</button></p>)}
       {status === 'picked_up' && (
-        <form onSubmit={(e) => { e.preventDefault(); if (strokeActive.current || photoPending.current || (requiresPin && pin.length !== 6)) return; void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (strokeActive.current || photoPending.current || pinIncomplete) return; void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
           {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}
-            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
+            {/* Normalize separators before checking length. Never submit a prefix of a longer code. */}
+            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*"
+              value={pin} onChange={(e) => setPin(e.currentTarget.value.replace(/\D/g, ''))}
+              aria-invalid={pinTooLong} aria-describedby={pinHintId}
+              placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
           </label>}
-          {requiresPin && pin.length > 0 && pin.length < 6 && <p className="muted small" role="status">{t(`Encore ${6 - pin.length} chiffre${6 - pin.length > 1 ? 's' : ''}.`, `${6 - pin.length} more digit${6 - pin.length > 1 ? 's' : ''}.`, `Faltan ${6 - pin.length} dígito${6 - pin.length > 1 ? 's' : ''}.`)}</p>}
+          {requiresPin && (
+            <div id={pinHintId} role="status" aria-atomic="true">
+              {pinTooLong ? (
+                <p className="banner banner-warn">{t(
+                  'Trop de chiffres. Vérifiez le code du client et gardez exactement six chiffres.',
+                  'Too many digits. Check the customer’s code and enter exactly six digits.',
+                  'Demasiados dígitos. Revise el código del cliente e introduzca exactamente seis dígitos.'
+                )}</p>
+              ) : pin.length > 0 && pinIncomplete ? (
+                <p className="muted small">{t(
+                  `Encore ${6 - pin.length} chiffre${pin.length === 5 ? '' : 's'}.`,
+                  `${6 - pin.length} more digit${pin.length === 5 ? '' : 's'}.`,
+                  pin.length === 5 ? 'Falta 1 dígito.' : `Faltan ${6 - pin.length} dígitos.`
+                )}</p>
+              ) : null}
+            </div>
+          )}
           {allowProof && <ProofCapture lang={lang} value={proof} onSigning={changeSigning} state={photoState} onState={changePhotoState} disabled={busy} />}
-          <button type="submit" style={big} disabled={busy || signing || photoState === 'preparing' || photoState === 'failed' || (requiresPin && pin.length !== 6)}>{t('Livrée', 'Delivered', 'Entregado')}</button>
+          <button type="submit" style={big} disabled={busy || signing || photoState === 'preparing' || photoState === 'failed' || pinIncomplete}>{t('Livrée', 'Delivered', 'Entregado')}</button>
         </form>
       )}
       {status === 'delivered' && <p className="banner banner-info" role="status">{t('Remise confirmée. Merci ! Vous pouvez fermer cette page.', 'Handoff confirmed. Thank you! You can close this page.', 'Entrega confirmada. ¡Gracias! Puede cerrar esta página.')}</p>}
