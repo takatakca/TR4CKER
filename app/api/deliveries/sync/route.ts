@@ -1,5 +1,6 @@
 import { isCtx, requireMerchant } from '@/lib/core/guard';
-import { ok } from '@/lib/core/http';
+import { fail, ok } from '@/lib/core/http';
+import { langOf } from '@/lib/domain/errors';
 import { isCloverId } from '@/lib/domain/clover-order';
 import { listDeliveries, syncDeliveryOrder } from '@/lib/domain/deliveries';
 import { mapLimit } from '@/lib/domain/pool';
@@ -11,10 +12,16 @@ const AT_ONCE = 25;
 /** One click never waits much longer than this. */
 const BUDGET_MS = 10_000;
 
+/** After a refusal or no answer, Clover is left alone for a while, whatever the number of taps. */
+const PAUSE_MS = 30_000;
+const resting = new Map<string, number>();
+
 // Read again from Clover the linked orders that were never read, or not paid yet (last 30 days). Clover is only read.
 export async function POST(req: Request) {
   const c = await requireMerchant(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
+  const wait = Math.ceil(((resting.get(c.merchantId) ?? 0) - Date.now()) / 1000);
+  if (wait > 0) return fail(langOf(req) === 'en' ? `Clover refused or did not answer a moment ago. Nothing was asked again: try in ${wait} s.` : `Clover a refusé ou n’a pas répondu il y a un instant. Rien n’a été redemandé : réessayez dans ${wait} s.`, 429);
   const due = (await listDeliveries(c.merchantId, 30 * 24)).filter((d) => d.status !== 'cancelled' && isCloverId(d.orderRef) && (!d.clover || (!d.clover.missing && d.clover.paymentState !== 'PAID')));
   let read = 0; let failed = 0;
   const until = Date.now() + BUDGET_MS;
@@ -25,5 +32,6 @@ export async function POST(req: Request) {
     if (await syncDeliveryOrder(c.merchantId, d.id).catch(() => null)) read++;
     else failed++;
   });
-  return ok({ read, failed, slow: read === 0 && failed > 0, left: Math.max(0, due.length - read) });
+  if (failed > 0) resting.set(c.merchantId, Date.now() + PAUSE_MS);
+  return ok({ read, failed, refused: failed > 0, left: Math.max(0, due.length - read) });
 }
