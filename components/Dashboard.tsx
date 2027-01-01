@@ -1,5 +1,6 @@
 // One screen for the period: deliveries, times, tips, reviews and the latest events, from what TR4CKER already holds.
 // Internal to TR4CKER: it is not connected to the TAKATAK V1 dashboard or to a website.
+import { DashboardRefresh } from './DashboardRefresh';
 import { count } from '@/lib/domain/count';
 import { span } from './Timings';
 import { Badge, Card, Empty, Stat } from './ui';
@@ -28,10 +29,11 @@ export async function Dashboard({ merchantId, lang, days, premium }: { merchantI
   const q = days === 1 ? '' : `?days=${days}`;
   return (
     <>
-      <meta httpEquiv="refresh" content="60" />
+      <noscript><meta httpEquiv="refresh" content="60" /></noscript>
       <div className="row no-print" style={{ marginBottom: 16 }}>
         {([1, 7, 30] as const).map((n) => <a key={n} className={`btn${days === n ? '' : ' ghost'}`} aria-current={days === n ? 'true' : undefined} href={n === 1 ? '/app/dashboard' : `/app/dashboard?days=${n}`}>{n === 1 ? '24 h' : `${n} ${pick(lang, 'jours', 'days')}`}</a>)}
       </div>
+      <DashboardRefresh lang={lang} />
       <Card title={pick(lang, 'Livraisons', 'Deliveries')} icon="truck">
         <div className="grid">
           <Stat label={pick(lang, 'Créées', 'Created')} value={count(lang, list.length)} />
