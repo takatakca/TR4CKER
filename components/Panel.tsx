@@ -1,3 +1,4 @@
+import { SharedWords } from './SharedWords';
 import { OlderNote } from './OlderNote';
 import { Dashboard } from './Dashboard';
 import { Events } from './Events';
@@ -31,7 +32,7 @@ export async function Panel(props: { ctx: PageCtx; section: string; query?: Reco
   const cancelled = props.query?.fait === 'livraison';
   const gone = cancelled ? (await listDeliveries(props.ctx.merchantId!, 31 * 24)).find((d) => d.id === props.query?.qui) : undefined;
   const name = gone ? ` ${[gone.label, gone.customerFirstName].filter(Boolean).join(' · ')}` : '';
-  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /></>;
+  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /><SharedWords lang={props.ctx.lang} /></>;
 }
 
 function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
@@ -132,7 +133,7 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
   const { lang } = ctx;
   return (
     <Card title={pick(lang, 'Nouvelle livraison', 'New delivery')} icon="plus" sub={pick(lang, 'Envoyez le premier lien au livreur, le second au client. Aucun téléphone n’est gardé.', 'Send the first link to the courier, the second to the customer. No phone number is kept.')}>
-      <ApiForm action="/api/deliveries" lang={lang} fields={[
+      <ApiForm action="/api/deliveries" lang={lang} extra={{ once: crypto.randomUUID() }} fields={[
         { name: 'label', label: pick(lang, 'Numéro de commande', 'Order number'), required: true },
         { name: 'orderRef', label: pick(lang, 'ID commande Clover (facultatif : état de paiement, montant et pourboire lus dans Clover)', 'Clover order ID (optional: payment state, amount and tip read from Clover)') },
         { name: 'customerFirstName', label: pick(lang, 'Prénom du client', 'Customer first name') },
