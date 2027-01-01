@@ -1,4 +1,4 @@
-import { otherBusiness } from '@/lib/domain/same-business';
+import { staleScreen } from '@/lib/domain/same-business';
 import { langOf, say } from '@/lib/domain/errors';
 import { isCtx, requireMerchant } from '@/lib/core/guard';
 import { fail, ok, readJson } from '@/lib/core/http';

@@ -36,5 +36,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const c = await requireMerchantOrDevice(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
+  const stale = staleScreen(req, req.headers.get('x-screen'), c.merchantId);
+  if (stale) return stale;
   return (await cancelDelivery(c.merchantId, new URL(req.url).searchParams.get('id') ?? '')) ? ok() : fail(say(langOf(req), 'Not found or already delivered'), 404);
 }
