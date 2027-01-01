@@ -146,7 +146,7 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
 }
 
 /** Rows drawn at once: the totals use every delivery, the list stays usable on a phone. */
-const SHOWN = 100;
+const SHOWN = 50;
 
 /** The status filter of the delivery lists, with the same words as the badges. */
 const statusChoice = (lang: 'fr' | 'en', value: string, among: Array<keyof typeof STATUS>): Choice => ({
@@ -199,7 +199,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
         // Kept on screen after the warning goes, so that the result of « Relire » can be read.
         <div className={r.unread > 0 ? 'banner banner-warn no-print' : 'no-print'} role={r.unread > 0 ? 'alert' : undefined} style={{ marginBottom: 12 }}>
           {r.unread > 0 && <p style={{ margin: 0 }}>{pick(lang, `${r.unread} livraison(s) dont la commande n’a pas été lue dans Clover : leurs pourboires ne sont pas comptés ici.`, `${r.unread} delivery(ies) whose order was not read from Clover: their tips are not counted here.`)}</p>}
-          {ctx.can('deliveries.manage') && <ApiForm action="/api/deliveries/sync" lang={lang} tone="ghost" fields={[]} submit={pick(lang, 'Relire dans Clover', 'Read again from Clover')} result={pick(lang, '{slow?Clover ne répond pas ou trop lentement : réessayez dans un instant. |}{read} commande(s) relue(s), {left} encore à lire ou à payer.', '{slow?Clover is not answering or too slow: try again in a moment. |}{read} order(s) read again, {left} still to read or unpaid.')} />}
+          {ctx.can('deliveries.manage') && <ApiForm action="/api/deliveries/sync" lang={lang} tone="ghost" fields={[]} submit={pick(lang, 'Relire dans Clover', 'Read again from Clover')} result={pick(lang, '{refused?Clover a refusé (trop de demandes) ou n’a pas répondu pour {failed} commande(s) : réessayez dans 30 s. |}{read} commande(s) relue(s), {left} encore à lire ou à payer.', '{refused?Clover refused (too many requests) or did not answer for {failed} order(s): try again in 30 s. |}{read} order(s) read again, {left} still to read or unpaid.')} />}
           {ctx.can('deliveries.manage') && <p className="muted small" style={{ margin: '4px 0 0' }}>{pick(lang, 'La lecture peut prendre une dizaine de secondes ; le bouton affiche « … » pendant ce temps.', 'Reading can take about ten seconds; the button shows “…” meanwhile.')}</p>}
         </div>
       )}
