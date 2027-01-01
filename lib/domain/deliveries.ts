@@ -27,7 +27,7 @@ export interface Delivery {
   /** The linked Clover order as last read (optional; null when no Clover order ID or Clover never answered). */
   clover?: OrderInfo | null;
 }
-export interface TrackerSettings { googleReviewUrl: string | null }
+export interface TrackerSettings { googleReviewUrl: string | null; tipUrl: string | null }
 export const DELIVERIES = 'deliveries';
 const key = (mid: string) => `m:${mid}:tracker:settings`;
 const h = (s: string) => hmacHex('tr4cker-token', s);
@@ -39,12 +39,24 @@ const orderKey = (mid: string, orderId: string) => `m:${mid}:tracker:order:${ord
 export const cleanName = (v: unknown) => String(v ?? '').normalize('NFC').replace(/[^\p{L}\p{M} '’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30) || null;
 
 export async function getSettings(mid: string): Promise<TrackerSettings> {
-  return { googleReviewUrl: null, ...((await getStore().getKv<TrackerSettings>(key(mid))) ?? {}) };
+  return { googleReviewUrl: null, tipUrl: null, ...((await getStore().getKv<TrackerSettings>(key(mid))) ?? {}) };
+}
+
+/** The business's own Clover payment link for tips. Only clover.com: the customer page never sends anyone elsewhere
+ *  to pay. TR4CKER moves no money and does not see what is paid there. */
+export async function saveTipLink(mid: string, url: string | null): Promise<{ ok: boolean; error?: string }> {
+  if (url) {
+    let u: URL;
+    try { u = new URL(url); } catch { return { ok: false, error: 'Address is not valid.' }; }
+    if (u.protocol !== 'https:' || u.username || u.password || !(u.hostname === 'clover.com' || u.hostname.endsWith('.clover.com'))) return { ok: false, error: 'The tip link must be an https address on clover.com.' };
+  }
+  await getStore().setKv(key(mid), { ...(await getSettings(mid)), tipUrl: url || null });
+  return { ok: true };
 }
 
 export async function saveSettings(mid: string, url: string | null): Promise<{ ok: boolean; error?: string }> {
   if (url) { try { const u = new URL(url); if (u.protocol !== 'https:') return { ok: false, error: 'Address must be https.' }; } catch { return { ok: false, error: 'Address is not valid.' }; } }
-  await getStore().setKv(key(mid), { googleReviewUrl: url || null });
+  await getStore().setKv(key(mid), { ...(await getSettings(mid)), googleReviewUrl: url || null });
   return { ok: true };
 }
 
