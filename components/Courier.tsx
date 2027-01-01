@@ -1,5 +1,7 @@
 'use client';
 
+import { TripStatus } from './TripStatus';
+
 // The courier's page: pickup, live location and recipient PIN-verified handoff.
 // 2026-12-07: French, English or Spanish (chosen at the top of the page), the courier's optional first name at pickup
 // (so the restaurant can add up tips per courier), what the location is used for before it is shared (Law 25), and the
@@ -19,6 +21,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
   const [pin, setPin] = useState('');
   const [name, setName] = useState(courierName ?? '');
   const last = useRef(0);
+  const [sentAt, setSentAt] = useState<number | null>(null);
   const proof = useRef<{ signature?: string; photo?: string }>({});
   const t = (fr: string, en: string, es: string) => T(lang, fr, en, es);
   // One tap, one request: a second tap on « Picked up » or « Delivered » is ignored while the first one is on its way.
@@ -30,7 +33,8 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     const res = await fetch('/api/track/courier', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, action, ...extra }) }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
     if (tap) { sending.current = false; setBusy(false); }
-    if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); setPin(''); } else setMsg(res ? apiError(lang, j.error) : t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
+    if (res?.ok && action === 'position') setSentAt(Date.now());
+    if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); if (action !== 'position') setPin(''); } else setMsg(res ? apiError(lang, j.error) : t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
   }
   // The button that changed the status disappears: move the focus to the new status instead of losing it.
   const state = useRef<HTMLParagraphElement>(null);
@@ -62,6 +66,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
           <button type="submit" style={big} disabled={busy}>{t('Ramassée', 'Picked up', 'Recogido')}</button>
         </form>
       )}
+      {status === 'picked_up' && <TripStatus lang={lang} sentAt={sentAt} />}
       {status === 'picked_up' && (
         <form onSubmit={(e) => { e.preventDefault(); void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
           {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}
