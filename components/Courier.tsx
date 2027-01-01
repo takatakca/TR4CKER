@@ -12,9 +12,9 @@ import { ProofCapture } from './ProofCapture';
 
 const T = (lang: PLang, fr: string, en: string, es: string) => (lang === 'en' ? en : lang === 'es' ? es : fr);
 
-export function Courier({ token, label, initial, address, requiresPin = false, lang = 'fr', courierName = null, payment = null, allowProof = false }: {
+export function Courier({ token, label, initial, address, requiresPin = false, lang = 'fr', courierName = null, payment = null, allowProof = false, arriving = false }: {
   token: string; label: string; initial: string; address: string | null; requiresPin?: boolean;
-  lang?: PLang; courierName?: string | null; payment?: string | null; allowProof?: boolean;
+  lang?: PLang; courierName?: string | null; payment?: string | null; allowProof?: boolean; arriving?: boolean;
 }) {
   const [status, setStatus] = useState(initial);
   const [msg, setMsg] = useState('');
@@ -22,6 +22,8 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
   const [name, setName] = useState(courierName ?? '');
   const last = useRef(0);
   const [sentAt, setSentAt] = useState<number | null>(null);
+  const [warned, setWarned] = useState(arriving);
+  const [denied, setDenied] = useState(false);
   const proof = useRef<{ signature?: string; photo?: string }>({});
   const t = (fr: string, en: string, es: string) => T(lang, fr, en, es);
   // One tap, one request: a second tap on « Picked up » or « Delivered » is ignored while the first one is on its way.
@@ -34,6 +36,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     const j = res ? await res.json().catch(() => ({})) : {};
     if (tap) { sending.current = false; setBusy(false); }
     if (res?.ok && action === 'position') setSentAt(Date.now());
+    if (res?.ok && action === 'arriving') setWarned(true);
     if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); if (action !== 'position') setPin(''); } else setMsg(res ? apiError(lang, j.error) : t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
   }
   // The button that changed the status disappears: move the focus to the new status instead of losing it.
@@ -47,7 +50,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
       last.current = Date.now();
       void send('position', { lat: p.coords.latitude, lng: p.coords.longitude });
     // Only a refusal is said here: a passing timeout would contradict the line above, which reports any silence.
-    }, (err) => err.code === err.PERMISSION_DENIED && setMsg(t('Position non partagée : le client ne voit pas le trajet.', 'Location not shared: the customer cannot see the trip.', 'Ubicación no compartida: el cliente no ve el trayecto.')), { enableHighAccuracy: true, maximumAge: 15_000 });
+    }, (err) => err.code === err.PERMISSION_DENIED && (setDenied(true), setMsg(t('Position non partagée : le client ne voit pas le trajet.', 'Location not shared: the customer cannot see the trip.', 'Ubicación no compartida: el cliente no ve el trayecto.'))), { enableHighAccuracy: true, maximumAge: 15_000 });
     return () => navigator.geolocation.clearWatch(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
@@ -56,7 +59,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     <section>
       <h1>{label}</h1>
       {address && <p style={{ fontSize: 20 }}>{address} · <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer">Maps</a></p>}
-      <p className="muted" ref={state} tabIndex={-1}>{status === 'created' ? t('À ramasser', 'To pick up', 'Por recoger') : status === 'picked_up' ? t('En route — position partagée', 'On the way — location shared', 'En camino — ubicación compartida') : status === 'delivered' ? t('Livrée', 'Delivered', 'Entregado') : t('Annulée', 'Cancelled', 'Cancelado')}</p>
+      <p className="muted" ref={state} tabIndex={-1}>{status === 'created' ? t('À ramasser', 'To pick up', 'Por recoger') : status === 'picked_up' && denied ? t('En route', 'On the way', 'En camino') : status === 'picked_up' ? t('En route — position partagée', 'On the way — location shared', 'En camino — ubicación compartida') : status === 'delivered' ? t('Livrée', 'Delivered', 'Entregado') : t('Annulée', 'Cancelled', 'Cancelado')}</p>
       {payment && status !== 'delivered' && status !== 'cancelled' && <p className="banner banner-info">{payment}</p>}
       {status === 'created' && (
         <form onSubmit={(e) => { e.preventDefault(); void send('picked_up', name.trim() ? { courierName: name.trim() } : {}); }}>
@@ -67,7 +70,10 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
           <button type="submit" style={big} disabled={busy}>{t('Ramassée', 'Picked up', 'Recogido')}</button>
         </form>
       )}
-      {status === 'picked_up' && <TripStatus lang={lang} sentAt={sentAt} />}
+      {status === 'picked_up' && !denied && <TripStatus lang={lang} sentAt={sentAt} />}
+      {status === 'picked_up' && (warned
+        ? <p className="banner banner-info" role="status">{t('Le client voit que vous arrivez.', 'The customer sees you are arriving.', 'El cliente ve que usted está llegando.')}</p>
+        : <p><button type="button" className="ghost" style={big} disabled={busy} onClick={() => void send('arriving')}>{t('J’arrive dans quelques minutes', 'I am a few minutes away', 'Llego en unos minutos')}</button></p>)}
       {status === 'picked_up' && (
         <form onSubmit={(e) => { e.preventDefault(); void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
           {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}
