@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-31 | PERSO (Claude cloud) | claude/onglets-perimes-20261231 → PR brouillon | code écrit ; tests à Taktak | annulation refusée d’un écran périmé avec message clair ; personne ou rôle changé ; onglet périmé couvert au retour | Taktak : kit ; retrait d’adresse (PR 29) toujours dans la pile, contraire à la décision de Pierre
 - 2026-12-31 | PERSO (Claude cloud) | claude/choix-perimes-20261231 → PR brouillon | code écrit ; tests à Taktak | écran resté ouvert sur un autre commerce : livraison, lien d’avis et relecture refusés ; bandeau dit une fois | Taktak : tests ; retrait d’adresse (PR 29) toujours dans la pile, contraire à la décision de Pierre
 - 2026-12-31 | PERSO (Claude cloud) | claude/refus-debit-20261231 → PR brouillon | code écrit ; tests à Taktak | refus dit clairement, pas de relecture pendant 30 s ; listes limitées à 50 | Taktak : tests ; retrait d’adresse (PR 29) toujours dans la pile, contraire à la décision de Pierre
 - 2026-12-31 | PERSO (Claude cloud) | claude/grande-equipe-20261231 → PR brouillon | code écrit ; tests à Taktak | « En cours » et avis limités à 100 affichés, totaux complets | Taktak : tests ; retrait d’adresse (PR 29) toujours dans la pile, contraire à la décision de Pierre

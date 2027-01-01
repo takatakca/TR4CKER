@@ -1,4 +1,4 @@
-import { otherBusiness } from '@/lib/domain/same-business';
+import { staleScreen } from '@/lib/domain/same-business';
 import { langOf, say } from '@/lib/domain/errors';
 import { cloverConfig } from '@/lib/clover/config';
 import { isCtx, requireMerchantOrDevice } from '@/lib/core/guard';
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (!isCtx(c)) return c;
   const b = await readJson(req);
   if (!b) return fail(say(langOf(req), 'JSON body required'));
-  const other = otherBusiness(req, b.forMerchant, c.merchantId);
+  const other = staleScreen(req, b.forMerchant, c.merchantId);
   if (other) return other;
   const r = await createDelivery(c.merchantId, { label: b.label, orderRef: b.orderRef, customerFirstName: b.customerFirstName, address: b.address });
   if (!r.ok) return fail(say(langOf(req), r.error));
@@ -38,5 +38,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const c = await requireMerchantOrDevice(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
+  const stale = staleScreen(req, req.headers.get('x-screen'), c.merchantId);
+  if (stale) return stale;
   return (await cancelDelivery(c.merchantId, new URL(req.url).searchParams.get('id') ?? '')) ? ok() : fail(say(langOf(req), 'Not found or already delivered'), 404);
 }
