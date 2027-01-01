@@ -55,6 +55,9 @@ export function cleanOrderRef(v: unknown): string | null {
   return (isCloverId(bare) ? bare : typed) || null;
 }
 
+/** How long creating a delivery waits for Clover. */
+const ORDER_WAIT_MS = 5000;
+
 export async function createDelivery(mid: string, input: { label?: unknown; orderRef?: unknown; customerFirstName?: unknown; address?: unknown; source?: 'manual' | 'foodhub'; id?: string }): Promise<{ ok: true; delivery: Delivery; courierToken: string; trackToken: string } | { ok: false; error: string }> {
   const label = String(input.label ?? '').trim().slice(0, 40);
   if (!label) return { ok: false, error: 'Give the delivery a label (order number).' };
@@ -73,7 +76,10 @@ export async function createDelivery(mid: string, input: { label?: unknown; orde
   let out = d;
   if (isCloverId(d.orderRef)) {
     await getStore().setKv(orderKey(mid, d.orderRef), { deliveryId: id });
-    out = (await syncDeliveryOrder(mid, id).catch(() => null)) ?? d;
+    // The links are what the merchant is waiting for: after a few seconds they are given without the order, whose
+    // reading goes on and is saved when Clover answers.
+    const reading = syncDeliveryOrder(mid, id).catch(() => null);
+    out = (await Promise.race([reading, new Promise<null>((r) => setTimeout(() => r(null), ORDER_WAIT_MS))])) ?? d;
   }
   return { ok: true, delivery: out, courierToken: `${id}.${c}`, trackToken: `${id}.${t}` };
 }
