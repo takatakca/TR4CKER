@@ -1,3 +1,4 @@
+import { BoundNotice } from './BoundNotice';
 import { CutNotice } from './CutNotice';
 import { count } from '@/lib/domain/count';
 import { screenStamp } from '@/lib/domain/same-business';
@@ -242,12 +243,12 @@ async function Reviews({ ctx, query }: { ctx: PageCtx; query?: Query }) {
     <>
       <Card title={pick(lang, 'Où vont les bons avis', 'Where good reviews go')} icon="star" sub={pick(lang, '4–5 étoiles : le client est invité sur votre page Google. 1–3 : l’avis reste ici, privé, pour vous.', '4–5 stars: the customer is invited to your Google page. 1–3: the review stays here, private, for you.')}>
         {ctx.can('deliveries.settings')
-          ? <ApiForm action="/api/deliveries/settings" extra={{ forMerchant: screenStamp(ctx.session) }} method="PUT" fields={[{ name: 'googleReviewUrl', label: pick(lang, 'Lien d’avis Google', 'Google review link'), type: 'url', defaultValue: s.googleReviewUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Enregistré.', 'Saved.')} />
+          ? <BoundNotice lang={lang} rules={{ googleReviewUrl: { kind: 'https' } }}><ApiForm action="/api/deliveries/settings" extra={{ forMerchant: screenStamp(ctx.session) }} method="PUT" fields={[{ name: 'googleReviewUrl', label: pick(lang, 'Lien d’avis Google', 'Google review link'), type: 'url', defaultValue: s.googleReviewUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Enregistré.', 'Saved.')} /></BoundNotice>
           : <p className="muted">{s.googleReviewUrl ?? pick(lang, 'Aucun lien pour l’instant.', 'No link yet.')}</p>}
       </Card>
       <Card title={pick(lang, 'Pourboire en ligne', 'Online tip')} icon="money" sub={pick(lang, 'Votre lien de paiement Clover. Le client le voit une fois la commande livrée. TR4CKER ne touche pas l’argent, et ces montants n’apparaissent pas dans l’écran Pourboires.', 'Your Clover payment link. The customer sees it once the order is delivered. TR4CKER never handles the money, and these amounts do not show on the Tips screen.')}>
         {ctx.can('deliveries.settings')
-          ? <ApiForm action="/api/deliveries/settings" method="PUT" lang={lang} extra={{ which: 'tip', forMerchant: screenStamp(ctx.session) }} fields={[{ name: 'tipUrl', label: pick(lang, 'Lien Clover pour le pourboire (vide pour le retirer)', 'Clover tip link (empty to remove it)'), type: 'url', defaultValue: s.tipUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Lien de pourboire enregistré.', 'Tip link saved.')} />
+          ? <BoundNotice lang={lang} rules={{ tipUrl: { kind: 'https', host: 'clover.com' } }}><ApiForm action="/api/deliveries/settings" method="PUT" lang={lang} extra={{ which: 'tip', forMerchant: screenStamp(ctx.session) }} fields={[{ name: 'tipUrl', label: pick(lang, 'Lien Clover pour le pourboire (vide pour le retirer)', 'Clover tip link (empty to remove it)'), type: 'url', defaultValue: s.tipUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Lien de pourboire enregistré.', 'Tip link saved.')} /></BoundNotice>
           : <p className="muted" style={{ overflowWrap: 'anywhere' }}>{s.tipUrl ?? pick(lang, 'Aucun lien pour l’instant.', 'No link yet.')}</p>}
       </Card>
       {rated.length > 0 && <ListTools lang={lang} path="/app/reviews" q={q} placeholder={pick(lang, 'Numéro, livreur ou commentaire', 'Number, courier or comment')} found={found.length} total={rated.length} choices={[{ name: 'note', label: pick(lang, 'Note', 'Rating'), value: note, options: [['', pick(lang, 'Toutes', 'All')], ['low', pick(lang, '1 à 3 étoiles', '1 to 3 stars')], ['high', pick(lang, '4 et 5 étoiles', '4 and 5 stars')]] }]} />}
