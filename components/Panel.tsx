@@ -1,3 +1,4 @@
+import { OlderNote } from './OlderNote';
 import { Dashboard } from './Dashboard';
 import { Events } from './Events';
 import { TimingLine, Timings } from './Timings';
@@ -166,6 +167,7 @@ async function History({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; q
       {list.length === 0 ? <Empty icon="truck">{days === 30 ? pick(lang, 'Aucune livraison sur 30 jours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in 30 days. Create one with “New delivery”.') : pick(lang, 'Aucune livraison sur la période. Essayez « 30 jours ».', 'No delivery in the period. Try “30 days”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found.slice(0, SHOWN)} actions proofs={proofs} />}
       {found.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${found.length} sont affichées. L’export comptable (forfait VIP) les donne toutes.`, `Showing the ${SHOWN} most recent of ${found.length}. The accounting export (VIP plan) has them all.`)}</p>}
     </Card>
+    {days === 30 && <OlderNote lang={lang} />}
     </>
   );
 }
@@ -211,6 +213,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
         )}
         {tipped.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${tipped.length} sont affichées ; les totaux les comptent toutes.`, `Showing the ${SHOWN} most recent of ${tipped.length}; the totals count them all.`)}</p>}
       </Card>
+      {days === 30 && <OlderNote lang={lang} />}
     </>
   );
 }

@@ -209,11 +209,11 @@ export async function listDeliveries(mid: string, hours = 24): Promise<Delivery[
   return (await listAll<Delivery>(DELIVERIES, { merchantId: mid, since: new Date(Date.now() - hours * 3600_000).toISOString() })).map((x) => x.data);
 }
 
-/** The last 24 hours, plus anything still to pick up or on the way for up to 7 days: an open delivery must not drop
+/** The last 24 hours, plus anything still to pick up or on the way for up to 30 days (what History shows): an open delivery must not drop
  *  off the working screens because a day has passed. */
 export async function listBoard(mid: string): Promise<Delivery[]> {
   const day = Date.now() - 24 * 3600_000;
-  return (await listDeliveries(mid, 7 * 24)).filter((d) => Date.parse(d.createdAt) >= day || d.status === 'created' || d.status === 'picked_up');
+  return (await listDeliveries(mid, 30 * 24)).filter((d) => Date.parse(d.createdAt) >= day || d.status === 'created' || d.status === 'picked_up');
 }
 
 /** Food Hub: a direct (own-fleet) delivery order → its delivery, once. */
