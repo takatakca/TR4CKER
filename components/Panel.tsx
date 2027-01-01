@@ -1,3 +1,4 @@
+import { count } from '@/lib/domain/count';
 import { screenStamp } from '@/lib/domain/same-business';
 import { StaleTab } from './StaleTab';
 import { SharedWords } from './SharedWords';
@@ -119,10 +120,10 @@ async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
       {ctx.can('account.devices') && <p className="muted small no-print">{pick(lang, 'Poste de répartition sur un appareil du commerce : ouvrez ', 'Dispatch station on a store device: open ')}<a href="/dispatch">/dispatch</a>{pick(lang, ' et collez une clé créée dans ', ' and paste a key made in ')}<a href="/app/account/devices">{pick(lang, 'Compte → Appareils', 'Account → Devices')}</a>.</p>}
       <Start ctx={ctx} />
       <div className="grid">
-        <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={list.filter((d) => Date.parse(d.createdAt) >= Date.now() - 24 * 3600_000).length} />
-        <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={list.filter((d) => d.status === 'created').length} />
-        <Stat label={pick(lang, 'En route', 'On the way')} value={list.filter((d) => d.status === 'picked_up').length} />
-        <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${rated.length} ${pick(lang, 'avis', rated.length === 1 ? 'review' : 'reviews')} · 24 h`} />
+        <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={count(lang, list.filter((d) => Date.parse(d.createdAt) >= Date.now() - 24 * 3600_000).length)} />
+        <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={count(lang, list.filter((d) => d.status === 'created').length)} />
+        <Stat label={pick(lang, 'En route', 'On the way')} value={count(lang, list.filter((d) => d.status === 'picked_up').length)} />
+        <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={rated.length ? `${(rated.reduce((t, d) => t + (d.rating ?? 0), 0) / rated.length).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ★` : '—'} note={`${count(lang, rated.length)} ${pick(lang, 'avis', rated.length === 1 ? 'review' : 'reviews')} · 24 h`} />
       </div>
       {open.length > 0 && <ListTools lang={lang} path="/app" q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={open.length} choices={[statusChoice(lang, status, ['created', 'picked_up'])]} />}
       <Card title={pick(lang, 'En cours', 'In progress')} icon="truck" right={ctx.can('deliveries.manage') ? <a className="btn" href="/app/new">{pick(lang, 'Nouvelle livraison', 'New delivery')}</a> : undefined}>
@@ -169,7 +170,7 @@ async function History({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; q
     <Timings lang={lang} list={list} />
     <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list">
       {list.length === 0 ? <Empty icon="truck">{days === 30 ? pick(lang, 'Aucune livraison sur 30 jours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in 30 days. Create one with “New delivery”.') : pick(lang, 'Aucune livraison sur la période. Essayez « 30 jours ».', 'No delivery in the period. Try “30 days”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found.slice(0, SHOWN)} actions proofs={proofs} />}
-      {found.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${found.length} sont affichées. L’export comptable (forfait VIP) les donne toutes.`, `Showing the ${SHOWN} most recent of ${found.length}. The accounting export (VIP plan) has them all.`)}</p>}
+      {found.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${count(lang, found.length)} sont affichées. L’export comptable (forfait VIP) les donne toutes.`, `Showing the ${SHOWN} most recent of ${count(lang, found.length)}. The accounting export (VIP plan) has them all.`)}</p>}
     </Card>
     {days === 30 && <OlderNote lang={lang} />}
     </>
@@ -207,15 +208,15 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
       )}
       <div className="grid">
         <Stat label={pick(lang, 'Pourboires', 'Tips')} value={money(r.totalCents, lang)} note={period} />
-        <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={r.deliveries} />
-        <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={r.tippedDeliveries} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
+        <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={count(lang, r.deliveries)} />
+        <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={count(lang, r.tippedDeliveries)} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
       </div>
       {r.deliveries > 0 && <PrintButton label={pick(lang, 'Imprimer le relevé des pourboires', 'Print the tip statement')} />}
       {r.deliveries > 0 && <ListTools lang={lang} path="/app/tips" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Livreur ou numéro', 'Courier or number')} found={tipped.length} total={r.rows.length} />}
       <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien : deux livreurs au même prénom sont additionnés. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link: two couriers with the same first name are added together. Tips come from the order’s payments in Clover.')}>
         {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période. Les pourboires apparaissent après la remise.', 'No delivered delivery in the period. Tips show after the handoff.')}</Empty> : couriers.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livreur', 'Courier')}</th><th className="right">{pick(lang, 'Pourboires', 'Tips')}</th></tr></thead>
-            <tbody>{couriers.map((c) => <tr key={c.name ?? '—'}><td style={{ overflowWrap: 'anywhere' }}>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${c.deliveries} livraison${c.deliveries > 1 ? 's' : ''}, ${c.tipped} avec pourboire`, `${c.deliveries} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${c.tipped} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
+            <tbody>{couriers.map((c) => <tr key={c.name ?? '—'}><td style={{ overflowWrap: 'anywhere' }}>{c.name ?? <span className="muted">{pick(lang, 'Sans nom', 'No name')}</span>}<div className="muted small">{pick(lang, `${count(lang, c.deliveries)} livraison${c.deliveries > 1 ? 's' : ''}, ${count(lang, c.tipped)} avec pourboire`, `${count(lang, c.deliveries)} ${c.deliveries === 1 ? 'delivery' : 'deliveries'}, ${count(lang, c.tipped)} with a tip`)}</div></td><td className="right nowrap">{money(c.tipsCents, lang)}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <Card title={pick(lang, 'Par livraison', 'Per delivery')} icon="list">
@@ -223,7 +224,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livraison', 'Delivery')}</th><th className="right">{pick(lang, 'Commande', 'Order')}</th><th className="right">{pick(lang, 'Pourboire', 'Tip')}</th></tr></thead>
             <tbody>{tipped.slice(0, SHOWN).map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: appTimeZone() }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
         )}
-        {tipped.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${tipped.length} sont affichées ; les totaux les comptent toutes.`, `Showing the ${SHOWN} most recent of ${tipped.length}; the totals count them all.`)}</p>}
+        {tipped.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${count(lang, tipped.length)} sont affichées ; les totaux les comptent toutes.`, `Showing the ${SHOWN} most recent of ${count(lang, tipped.length)}; the totals count them all.`)}</p>}
       </Card>
       {days === 30 && <OlderNote lang={lang} />}
     </>
@@ -249,7 +250,7 @@ async function Reviews({ ctx, query }: { ctx: PageCtx; query?: Query }) {
           : <p className="muted" style={{ overflowWrap: 'anywhere' }}>{s.tipUrl ?? pick(lang, 'Aucun lien pour l’instant.', 'No link yet.')}</p>}
       </Card>
       {rated.length > 0 && <ListTools lang={lang} path="/app/reviews" q={q} placeholder={pick(lang, 'Numéro, livreur ou commentaire', 'Number, courier or comment')} found={found.length} total={rated.length} choices={[{ name: 'note', label: pick(lang, 'Note', 'Rating'), value: note, options: [['', pick(lang, 'Toutes', 'All')], ['low', pick(lang, '1 à 3 étoiles', '1 to 3 stars')], ['high', pick(lang, '4 et 5 étoiles', '4 and 5 stars')]] }]} />}
-      <Card title={pick(lang, 'Avis des 7 derniers jours', 'Reviews of the last 7 days')} icon="chat" right={<Badge>{rated.length}</Badge>}>
+      <Card title={pick(lang, 'Avis des 7 derniers jours', 'Reviews of the last 7 days')} icon="chat" right={<Badge>{count(lang, rated.length)}</Badge>}>
         {rated.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun avis pour l’instant. Le client peut en laisser un sur sa page de suivi après la remise.', 'No review yet. The customer can leave one on the tracking page after the handoff.')}</Empty> : found.length === 0 ? <Empty icon="star">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>#</th><th>{pick(lang, 'Note', 'Rating')}</th><th>{pick(lang, 'Commentaire (privé)', 'Comment (private)')}</th></tr></thead>
             <tbody>{found.map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{[d.customerFirstName, new Date(d.createdAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: appTimeZone() })].filter(Boolean).join(' · ')}</div></td><td>{'★'.repeat(d.rating ?? 0)}</td><td style={{ overflowWrap: 'anywhere' }}>{d.feedback ?? '—'}</td></tr>)}</tbody></table></div>

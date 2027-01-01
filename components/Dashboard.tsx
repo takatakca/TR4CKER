@@ -1,5 +1,6 @@
 // One screen for the period: deliveries, times, tips, reviews and the latest events, from what TR4CKER already holds.
 // Internal to TR4CKER: it is not connected to the TAKATAK V1 dashboard or to a website.
+import { count } from '@/lib/domain/count';
 import { span } from './Timings';
 import { Badge, Card, Empty, Stat } from './ui';
 import { money, pick, type Lang } from '@/lib/core/i18n';
@@ -14,7 +15,7 @@ export async function Dashboard({ merchantId, lang, days, premium }: { merchantI
   const list = await listDeliveries(merchantId, days * 24);
   // « To pick up » and « on the way » are about now, whatever the period shown.
   const open = await listBoard(merchantId);
-  const count = (s: string) => (s === 'created' ? open : list).filter((d) => d.status === s).length;
+  const inState = (s: string) => (s === 'created' ? open : list).filter((d) => d.status === s).length;
   const times = list.map(timing);
   const done = list.filter((d) => d.status === 'delivered');
   const tips = done.reduce((t, d) => t + (d.clover?.tipCents ?? 0), 0);
@@ -33,11 +34,11 @@ export async function Dashboard({ merchantId, lang, days, premium }: { merchantI
       </div>
       <Card title={pick(lang, 'Livraisons', 'Deliveries')} icon="truck">
         <div className="grid">
-          <Stat label={pick(lang, 'Créées', 'Created')} value={list.length} />
-          <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={count('created')} />
-          <Stat label={pick(lang, 'En route', 'On the way')} value={now.length} />
-          <Stat label={pick(lang, 'Livrées', 'Delivered')} value={done.length} />
-          <Stat label={pick(lang, 'Annulées', 'Cancelled')} value={count('cancelled')} />
+          <Stat label={pick(lang, 'Créées', 'Created')} value={count(lang, list.length)} />
+          <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={count(lang, inState('created'))} />
+          <Stat label={pick(lang, 'En route', 'On the way')} value={count(lang, now.length)} />
+          <Stat label={pick(lang, 'Livrées', 'Delivered')} value={count(lang, done.length)} />
+          <Stat label={pick(lang, 'Annulées', 'Cancelled')} value={count(lang, inState('cancelled'))} />
         </div>
         {now.length > 0 && <p className="muted small">{pick(lang, 'En route : ', 'On the way: ')}{now.map((d) => `${d.label}${d.courierName ? ` (${d.courierName})` : ''}`).join(', ')}</p>}
         {more(`/app/deliveries${q}`, 'Voir l’historique', 'See the history')}
@@ -54,8 +55,8 @@ export async function Dashboard({ merchantId, lang, days, premium }: { merchantI
           <div className="grid">
             <Stat label={pick(lang, 'Pourboires (Clover)', 'Tips (Clover)')} value={money(tips, lang)} />
             <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={average === null ? '—' : `${average.toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { maximumFractionDigits: 1 })} / 5`} />
-            <Stat label={pick(lang, 'Avis reçus', 'Reviews received')} value={rated.length} />
-            <Stat label={pick(lang, 'Avis de 1 à 3', 'Reviews of 1 to 3')} value={rated.filter((d) => d.rating! <= 3).length} />
+            <Stat label={pick(lang, 'Avis reçus', 'Reviews received')} value={count(lang, rated.length)} />
+            <Stat label={pick(lang, 'Avis de 1 à 3', 'Reviews of 1 to 3')} value={count(lang, rated.filter((d) => d.rating! <= 3).length)} />
           </div>
           <div className="row">{more(`/app/tips${q}`, 'Voir les pourboires', 'See the tips')}{more('/app/reviews', 'Voir les avis', 'See the reviews')}</div>
         </Card>
