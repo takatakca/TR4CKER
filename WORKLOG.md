@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2027-01-01 | PERSO (Claude cloud) | claude/garder-sa-place-20270101 → PR brouillon | code écrit ; tests à Taktak | après un retrait ou une approbation, la page reste à sa place ; confirmation collée sous la barre
 - 2027-01-01 | PERSO (Claude cloud) | claude/livreur-annulation-20270101 (sur #50, sans #29) → PR brouillon | code écrit ; tests à Taktak | correctif : l’écran livreur resté ouvert apprend l’annulation et arrête de partager la position | Taktak : essai sur téléphone
 - 2027-01-01 | PERSO (Claude cloud) | claude/poste-refus-visible-20270101 (sur #51, sans #29) → PR brouillon | code écrit ; tests à Taktak | correctif : au poste de répartition, un refus d’annulation reste affiché | Taktak : essai
 - 2027-01-01 | PERSO (Claude cloud) | claude/ouvertes-plus-de-24h-20270101 (sur #52, sans #29) → PR brouillon | code écrit ; tests à Taktak | correctif : une livraison encore ouverte après 24 h reste à « En cours » et au poste de répartition (7 jours) | Taktak : essai
