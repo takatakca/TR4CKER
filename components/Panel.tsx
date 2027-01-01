@@ -227,21 +227,35 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
   const tipped = r.rows.filter((d) => matches(q, d.label, d.courierName));
   return (
     <>
-      <div className="row" style={{ marginBottom: 16 }}>
+      <div className="row no-print" style={{ marginBottom: 16 }}>
         {([1, 7, 30] as const).map((n) => <a key={n} className={`btn${days === n ? '' : ' ghost'}`} href={n === 1 ? '/app/tips' : `/app/tips?days=${n}`}>{n === 1 ? '24 h' : `${n} ${pick(lang, 'jours', 'days')}`}</a>)}
       </div>
-      {r.deliveries > 0 && (
-        // Kept on screen after the warning goes, so that the result of « Relire » can be read.
-        <div className={r.unread > 0 ? 'banner banner-warn no-print' : 'no-print'} role={r.unread > 0 ? 'alert' : undefined} style={{ marginBottom: 12 }}>
-          {r.unread > 0 && <p style={{ margin: 0 }}>{pick(lang, `${r.unread} livraison(s) dont la commande n’a pas été lue dans Clover : leurs pourboires ne sont pas comptés ici.`, `${r.unread} delivery(ies) whose order was not read from Clover: their tips are not counted here.`)}</p>}
-          {ctx.can('deliveries.manage') && <ApiForm action="/api/deliveries/sync" extra={{ forMerchant: screenStamp(ctx.session) }} lang={lang} tone="ghost" fields={[]} submit={pick(lang, 'Relire dans Clover', 'Read again from Clover')} result={pick(lang, '{refused?Clover a refusé (trop de demandes) ou n’a pas répondu pour {failed} commande(s) : réessayez dans 30 s. |}{read} commande(s) relue(s), {left} encore à lire ou à payer.', '{refused?Clover refused (too many requests) or did not answer for {failed} order(s): try again in 30 s. |}{read} order(s) read again, {left} still to read or unpaid.')} />}
-          {ctx.can('deliveries.manage') && <p className="muted small" style={{ margin: '4px 0 0' }}>{pick(lang, 'La lecture peut prendre une dizaine de secondes ; le bouton affiche « … » pendant ce temps.', 'Reading can take about ten seconds; the button shows “…” meanwhile.')}</p>}
+      {r.deliveries > 0 && ctx.can('deliveries.manage') && (
+        // Keep the action mounted when the last unread order is resolved.
+        <div className="no-print" style={{ marginBottom: 12 }}>
+          <ApiForm action="/api/deliveries/sync" extra={{ forMerchant: screenStamp(ctx.session) }} lang={lang} tone="ghost" fields={[]} submit={pick(lang, 'Relire dans Clover', 'Read again from Clover')} result={pick(lang, '{refused?Clover a refusé (trop de demandes) ou n’a pas répondu pour {failed} commande(s) : réessayez dans 30 s. |}{read} commande(s) relue(s), {left} encore à lire ou à payer.', '{refused?Clover refused (too many requests) or did not answer for {failed} order(s): try again in 30 s. |}{read} order(s) read again, {left} still to read or unpaid.')} />
+          <p className="muted small" style={{ margin: '4px 0 0' }}>{pick(lang, 'La lecture peut prendre une dizaine de secondes ; le bouton affiche « … » pendant ce temps.', 'Reading can take about ten seconds; the button shows “…” meanwhile.')}</p>
         </div>
       )}
-      <div className="grid">
-        <Stat label={pick(lang, 'Pourboires', 'Tips')} value={money(r.totalCents, lang)} note={period} />
-        <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={count(lang, r.deliveries)} />
-        <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={count(lang, r.tippedDeliveries)} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
+      <div style={{ breakInside: 'avoid' }}>
+        {r.unread > 0 && (
+          <p role="alert" className="banner banner-warn">
+            <strong>{pick(lang, 'Total partiel.', 'Partial total.')}</strong>{' '}
+            {r.unread === 1
+              ? pick(lang, 'Une commande Clover n’a pas été lue. Son pourboire est exclu du total.', 'One Clover order could not be read. Its tip is excluded from the total.')
+              : pick(lang, `${count(lang, r.unread)} commandes Clover n’ont pas été lues. Leurs pourboires sont exclus du total.`, `${count(lang, r.unread)} Clover orders could not be read. Their tips are excluded from the total.`)}
+          </p>
+        )}
+        {q && r.deliveries > 0 && (
+          <p className="banner banner-info">
+            {pick(lang, 'Le résumé couvre toute la période. Le filtre s’applique uniquement aux tableaux ci-dessous.', 'The summary covers the entire period. Only the tables below are filtered.')}
+          </p>
+        )}
+        <div className="grid">
+          <Stat label={pick(lang, 'Pourboires', 'Tips')} value={money(r.totalCents, lang)} note={period} />
+          <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={count(lang, r.deliveries)} />
+          <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={count(lang, r.tippedDeliveries)} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
+        </div>
       </div>
       {r.deliveries > 0 && <PrintButton label={pick(lang, 'Imprimer le relevé des pourboires', 'Print the tip statement')} />}
       {r.deliveries > 0 && <ListTools lang={lang} path="/app/tips" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Livreur ou numéro', 'Courier or number')} found={tipped.length} total={r.rows.length} />}
