@@ -1,3 +1,4 @@
+import { Dashboard } from './Dashboard';
 import { Events } from './Events';
 import { TimingLine, Timings } from './Timings';
 import { SuiteSite } from './SuiteSite';
@@ -40,6 +41,7 @@ function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?
     case 'tips': return <Tips ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} query={query} />;
     case 'reviews': return <Reviews ctx={ctx} query={query} />;
     case 'accounting': return <Accounting ctx={ctx} />;
+    case 'dashboard': return <Dashboard merchantId={ctx.merchantId!} lang={ctx.lang} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} premium={tierAtLeast(ctx.tier, 'premium')} />;
     case 'events': return <Events merchantId={ctx.merchantId!} lang={ctx.lang} days={query?.days === '7' ? 7 : 1} />;
     case 'site': return <SuiteSite merchantId={ctx.merchantId!} lang={ctx.lang} />;
     default: return null;
