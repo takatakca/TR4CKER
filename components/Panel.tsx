@@ -1,3 +1,4 @@
+import { SharedWords } from './SharedWords';
 import { screenStamp } from '@/lib/domain/same-business';
 import { StaleTab } from './StaleTab';
 import { Done, RemoveButton } from './RemoveButton';
@@ -28,7 +29,7 @@ export async function Panel(props: { ctx: PageCtx; section: string; query?: Reco
   const cancelled = props.query?.fait === 'livraison';
   const gone = cancelled ? (await listDeliveries(props.ctx.merchantId!, 31 * 24)).find((d) => d.id === props.query?.qui) : undefined;
   const name = gone ? ` ${[gone.label, gone.customerFirstName].filter(Boolean).join(' · ')}` : '';
-  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /><StaleTab url="/api/deliveries/screen" screen={screenStamp(props.ctx.session)} lang={props.ctx.lang} /></>;
+  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /><SharedWords lang={props.ctx.lang} /><StaleTab url="/api/deliveries/screen" screen={screenStamp(props.ctx.session)} lang={props.ctx.lang} /></>;
 }
 
 function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
