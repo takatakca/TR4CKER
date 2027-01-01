@@ -19,7 +19,7 @@ import { isCloverId, orderOfPayment, readOrder, type OrderInfo } from './clover-
 export type DStatus = 'created' | 'picked_up' | 'delivered' | 'cancelled';
 export interface Delivery {
   id: string; label: string; orderRef: string | null; source: 'manual' | 'foodhub'; customerFirstName: string | null; address: string | null;
-  status: DStatus; createdAt: string; pickedUpAt: string | null; deliveredAt: string | null;
+  status: DStatus; createdAt: string; pickedUpAt: string | null; deliveredAt: string | null; cancelledAt?: string | null;
   courierHash: string; trackHash: string; courierSealed: string; trackSealed: string;
   recipientPinHash: string; recipientPinSalt: string; recipientPinSealed: string; recipientPinFailedAttempts: number; recipientPinLockedUntil: string | null;
   lastPos: { lat: number; lng: number; at: string } | null; rating: number | null; feedback: string | null;
@@ -176,7 +176,7 @@ export function cancelDelivery(mid: string, id: string): Promise<boolean> {
 async function cancelStep(mid: string, id: string): Promise<boolean> {
   const doc = await getStore().get<Delivery>(DELIVERIES, id);
   if (!doc || doc.merchantId !== mid || doc.data.status === 'delivered') return false;
-  await save(mid, { ...doc.data, status: 'cancelled', lastPos: null, recipientPinHash: '', recipientPinSalt: '', recipientPinSealed: '', recipientPinFailedAttempts: 0, recipientPinLockedUntil: null });
+  await save(mid, { ...doc.data, status: 'cancelled', cancelledAt: doc.data.cancelledAt ?? new Date().toISOString(), lastPos: null, recipientPinHash: '', recipientPinSalt: '', recipientPinSealed: '', recipientPinFailedAttempts: 0, recipientPinLockedUntil: null });
   if (doc.data.status !== 'cancelled') void announce(mid, doc.data, 'cancelled').catch(() => undefined);
   return true;
 }
