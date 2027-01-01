@@ -1,8 +1,9 @@
+import { ageLabel } from '@/lib/domain/age';
 import { Card, Stat } from './ui';
 import { pick, type Lang } from '@/lib/core/i18n';
 import { median, timing, type Timed } from '@/lib/domain/timings';
 
-export const span = (lang: Lang, m: number | null) => (m === null ? '—' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
+export const span = (lang: Lang, m: number | null) => (m === null ? '—' : ageLabel(lang, m));
 
 export function Timings({ lang, list }: { lang: Lang; list: Timed[] }) {
   const all = list.map(timing);

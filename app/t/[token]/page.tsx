@@ -1,3 +1,4 @@
+import { ageLabel } from '@/lib/domain/age';
 import type { Metadata } from 'next';
 import { ArrivalNotice } from '@/components/ArrivalNotice';
 import { Feedback } from '@/components/Feedback';
@@ -63,7 +64,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
         </section>
       )}
       {d.status === 'picked_up' && d.lastPos && (
-        <p>{tr(lang, 'Position du livreur', 'Courier position', 'Ubicación del repartidor')} ({ago} min) · <a href={`https://www.openstreetmap.org/?mlat=${d.lastPos.lat}&mlon=${d.lastPos.lng}#map=16/${d.lastPos.lat}/${d.lastPos.lng}`} target="_blank" rel="noreferrer">{tr(lang, 'Voir sur la carte', 'See on the map', 'Ver en el mapa')}</a></p>
+        <p>{tr(lang, 'Position du livreur', 'Courier position', 'Ubicación del repartidor')} ({ageLabel(lang, ago ?? 0)}) · <a href={`https://www.openstreetmap.org/?mlat=${d.lastPos.lat}&mlon=${d.lastPos.lng}#map=16/${d.lastPos.lat}/${d.lastPos.lng}`} target="_blank" rel="noreferrer">{tr(lang, 'Voir sur la carte', 'See on the map', 'Ver en el mapa')}</a></p>
       )}
       {tipUrl && d.rating === null && <TipPrompt lang={lang} id={d.id} url={tipUrl} />}
       {tipUrl && (
