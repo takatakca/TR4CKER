@@ -121,14 +121,16 @@ const idOf = (token: unknown) => String(token ?? '').split('.')[0];
 
 const save = (mid: string, d: Delivery) => getStore().put(DELIVERIES, d.id, mid, d, d.createdAt);
 
-export function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position' | 'arriving', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}) {
+export function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position' | 'arriving' | 'check', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}) {
   return oneAtATime(idOf(token), () => courierStep(token, action, pos, verificationPin, extra));
 }
 
-async function courierStep(token: string, action: 'picked_up' | 'delivered' | 'position' | 'arriving', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
+async function courierStep(token: string, action: 'picked_up' | 'delivered' | 'position' | 'arriving' | 'check', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
   const f = await byToken(token, 'courier');
   if (!f) return { ok: false, error: 'Unknown link.', status: 404 };
   const d = { ...f.d };
+  // The courier page asks where things stand, so that a cancellation reaches an open screen. Nothing is written.
+  if (action === 'check') return { ok: true, status: d.status };
   if (d.status === 'delivered' || d.status === 'cancelled') return { ok: false, error: 'This delivery is closed.', status: 409 };
   const now = new Date().toISOString();
   if (action === 'position') {

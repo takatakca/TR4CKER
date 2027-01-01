@@ -54,6 +54,21 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     return () => navigator.geolocation.clearWatch(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
+  // Cancelled (or confirmed on another device) while this screen stays open: ask every 20 seconds, and on coming back
+  // to the page. A failed request says nothing: the network line of the next action will.
+  const open = status === 'created' || status === 'picked_up';
+  useEffect(() => {
+    if (!open) return;
+    const ask = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const res = await fetch('/api/track/courier', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, action: 'check' }) }).catch(() => null);
+      const j = res?.ok ? await res.json().catch(() => null) : null;
+      if (j && (j.status === 'cancelled' || j.status === 'delivered')) { setStatus(j.status); setMsg(''); setPin(''); }
+    };
+    const id = setInterval(ask, 20_000);
+    document.addEventListener('visibilitychange', ask);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', ask); };
+  }, [open, token]);
   const big = { width: '100%', minHeight: 72, fontSize: 24 };
   return (
     <section>
@@ -85,7 +100,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
         </form>
       )}
       {status === 'delivered' && <p className="banner banner-info" role="status">{t('Remise confirmée. Merci ! Vous pouvez fermer cette page.', 'Handoff confirmed. Thank you! You can close this page.', 'Entrega confirmada. ¡Gracias! Puede cerrar esta página.')}</p>}
-      {status === 'cancelled' && <p className="banner banner-warn">{t('Cette livraison a été annulée : rien à remettre.', 'This delivery was cancelled: nothing to hand over.', 'Esta entrega fue cancelada: no hay nada que entregar.')}</p>}
+      {status === 'cancelled' && <p className="banner banner-warn" role="alert" style={{ fontSize: 20, fontWeight: 800 }}>{t('Cette livraison a été annulée : rien à remettre. Votre position n’est plus envoyée.', 'This delivery was cancelled: nothing to hand over. Your location is no longer sent.', 'Esta entrega fue cancelada: no hay nada que entregar. Su ubicación ya no se envía.')}</p>}
       {msg && <p className="banner banner-warn" role="alert">{msg}</p>}
     </section>
   );
