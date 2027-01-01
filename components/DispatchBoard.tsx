@@ -2,6 +2,7 @@
 
 // The dispatch station: a store device plugged in with a « dispatch » device key. Deliveries in progress, their
 // links, a new delivery, cancelling. It acts as an employee and sees no PIN.
+import { count } from '@/lib/domain/count';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
 interface Item {
@@ -111,8 +112,8 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
           </form>
           {said && <p className="banner banner-info" role="status">{said}</p>}
           {shown && <p className="card" style={{ padding: 12, userSelect: 'all' }}>{shown}</p>}
-          <h2>{t('En cours', 'In progress')} ({open.length})</h2>
-          <p className="muted small">{t(`Livrées depuis 24 h : ${delivered}. Lu à ${readAt || '…'}, relu toutes les 20 secondes.`, `Delivered in the last 24 h: ${delivered}. Read at ${readAt || '…'}, read again every 20 seconds.`)}</p>
+          <h2>{t('En cours', 'In progress')} ({count(lang, open.length)})</h2>
+          <p className="muted small">{t(`Livrées depuis 24 h : ${count(lang, delivered)}. Lu à ${readAt || '…'}, relu toutes les 20 secondes.`, `Delivered in the last 24 h: ${count(lang, delivered)}. Read at ${readAt || '…'}, read again every 20 seconds.`)}</p>
           {list === null ? <p className="muted">{t('Chargement…', 'Loading…')}</p> : open.length === 0 ? <p className="muted">{t('Aucune livraison en cours.', 'No delivery in progress.')}</p> : open.map((d) => (
             <article key={d.id} className="card" style={{ marginBottom: 12, padding: 16 }}>
               <p style={{ fontSize: 22, margin: 0 }}><strong>{d.label}</strong> {d.customerFirstName}</p>

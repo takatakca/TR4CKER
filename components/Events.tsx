@@ -1,3 +1,4 @@
+import { count } from '@/lib/domain/count';
 import { Badge, Card, Empty } from './ui';
 import { pick, type Lang } from '@/lib/core/i18n';
 import { appTimeZone } from '@/lib/core/time';
@@ -15,7 +16,7 @@ export async function Events({ merchantId, lang, days }: { merchantId: string; l
     <>
       <meta httpEquiv="refresh" content="30" />
       <div className="row no-print" style={{ marginBottom: 16 }}><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/events">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/events?days=7">{pick(lang, '7 jours', '7 days')}</a></div>
-      <Card title={pick(lang, 'Ce qui s’est passé', 'What happened')} icon="log" right={<Badge>{list.length}</Badge>} sub={pick(lang, 'Relu toutes les 30 secondes.', 'Read again every 30 seconds.')}>
+      <Card title={pick(lang, 'Ce qui s’est passé', 'What happened')} icon="log" right={<Badge>{count(lang, list.length)}</Badge>} sub={pick(lang, 'Relu toutes les 30 secondes.', 'Read again every 30 seconds.')}>
         {list.length === 0 && <Empty icon="truck">{pick(lang, 'Rien pour cette période.', 'Nothing for this period.')}</Empty>}
         {list.slice(0, SHOWN).map((e) => (
           <div key={`${e.id}:${e.kind}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '8px 0' }}>
@@ -24,7 +25,7 @@ export async function Events({ merchantId, lang, days }: { merchantId: string; l
             <span style={{ flex: '1 1 120px', overflowWrap: 'anywhere' }}><strong>{e.label}</strong>{e.courier ? ` · ${e.courier}` : ''}</span>
           </div>
         ))}
-        {list.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récents sur ${list.length}.`, `The ${SHOWN} most recent of ${list.length}.`)}</p>}
+        {list.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récents sur ${count(lang, list.length)}.`, `The ${SHOWN} most recent of ${count(lang, list.length)}.`)}</p>}
       </Card>
     </>
   );
