@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-code-trop-long-20270101 (sur #70) → PR brouillon | code écrit, HOLD | bloquer la remise si la saisie dépasse six chiffres, aide FR/EN/ES | aucun contact core/kit, export ou webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-code-apres-arrivee-20270101 (sur #69) → PR brouillon | code écrit, HOLD | préserver le code saisi pendant « J’arrive » sur l’écran livreur | aucun contact core/kit, export ou webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-releve-portee-20270101 (sur #68) → PR brouillon | code écrit, HOLD | portée du relevé des pourboires FR/EN à l’écran et à l’impression | tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-export-ecran-20270101 (sur #67) → PR brouillon | code écrit, HOLD | empêcher un export comptable depuis un écran qui ne correspond plus à la session | tests à Taktak
