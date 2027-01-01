@@ -1,3 +1,4 @@
+import { otherBusiness } from '@/lib/domain/same-business';
 import { langOf, say } from '@/lib/domain/errors';
 import { cloverConfig } from '@/lib/clover/config';
 import { isCtx, requireMerchantOrDevice } from '@/lib/core/guard';
@@ -23,6 +24,8 @@ export async function POST(req: Request) {
   if (!isCtx(c)) return c;
   const b = await readJson(req);
   if (!b) return fail(say(langOf(req), 'JSON body required'));
+  const other = otherBusiness(req, b.forMerchant, c.merchantId);
+  if (other) return other;
   const r = await createDelivery(c.merchantId, { label: b.label, orderRef: b.orderRef, customerFirstName: b.customerFirstName, address: b.address });
   if (!r.ok) return fail(say(langOf(req), r.error));
   const base = cloverConfig.appBaseUrl || new URL(req.url).origin;
