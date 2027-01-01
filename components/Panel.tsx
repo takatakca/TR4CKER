@@ -104,6 +104,7 @@ async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
   const found = open.filter((d) => matches(q, d.label, d.customerFirstName, d.address, d.courierName) && (!status || d.status === status));
   return (
     <>
+      {ctx.can('account.devices') && <p className="muted small no-print">{pick(lang, 'Poste de répartition sur un appareil du commerce : ouvrez ', 'Dispatch station on a store device: open ')}<a href="/dispatch">/dispatch</a>{pick(lang, ' et collez une clé créée dans ', ' and paste a key made in ')}<a href="/app/account/devices">{pick(lang, 'Compte → Appareils', 'Account → Devices')}</a>.</p>}
       <Start ctx={ctx} />
       <div className="grid">
         <Stat label={pick(lang, 'Livraisons (24 h)', 'Deliveries (24 h)')} value={list.length} />
