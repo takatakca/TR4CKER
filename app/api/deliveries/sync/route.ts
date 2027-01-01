@@ -1,5 +1,6 @@
+import { otherBusiness } from '@/lib/domain/same-business';
 import { isCtx, requireMerchant } from '@/lib/core/guard';
-import { fail, ok } from '@/lib/core/http';
+import { fail, ok, readJson } from '@/lib/core/http';
 import { langOf } from '@/lib/domain/errors';
 import { isCloverId } from '@/lib/domain/clover-order';
 import { listDeliveries, syncDeliveryOrder } from '@/lib/domain/deliveries';
@@ -20,6 +21,8 @@ const resting = new Map<string, number>();
 export async function POST(req: Request) {
   const c = await requireMerchant(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
+  const other = otherBusiness(req, ((await readJson(req)) as { forMerchant?: unknown } | null)?.forMerchant, c.merchantId);
+  if (other) return other;
   const wait = Math.ceil(((resting.get(c.merchantId) ?? 0) - Date.now()) / 1000);
   if (wait > 0) return fail(langOf(req) === 'en' ? `Clover refused or did not answer a moment ago. Nothing was asked again: try in ${wait} s.` : `Clover a refusé ou n’a pas répondu il y a un instant. Rien n’a été redemandé : réessayez dans ${wait} s.`, 429);
   const due = (await listDeliveries(c.merchantId, 30 * 24)).filter((d) => d.status !== 'cancelled' && isCloverId(d.orderRef) && (!d.clover || (!d.clover.missing && d.clover.paymentState !== 'PAID')));
