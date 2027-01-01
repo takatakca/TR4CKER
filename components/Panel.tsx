@@ -1,3 +1,4 @@
+import { DeliveryCopyScope, DeliveryLink } from './DeliveryLink';
 import { BoundNotice } from './BoundNotice';
 import { CutNotice } from './CutNotice';
 import { count } from '@/lib/domain/count';
@@ -77,7 +78,7 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
 /** Enough to tell two deliveries apart: number, customer, address and time. */
 const who = (d: Delivery, time: (iso: string) => string) => [d.label, d.customerFirstName, d.address, time(d.createdAt)].filter(Boolean).join(' · ');
 
-function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[]; actions: boolean; proofs?: Set<string> }) {
+function Table({ ctx, list, actions, proofs, copyLinks = false }: { copyLinks?: boolean; ctx: PageCtx; list: Delivery[]; actions: boolean; proofs?: Set<string> }) {
   const { lang } = ctx;
   const base = cloverConfig.appBaseUrl || '';
   const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: appTimeZone() }) : '—');
@@ -91,7 +92,21 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
         <li key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
           <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<TimingLine lang={lang} d={d} /><div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
           <div style={{ flex: '1 1 110px', minWidth: 0 , overflowWrap: 'anywhere' }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
-          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RemoveButton screen={screenStamp(ctx.session)} lang={lang} done="livraison" url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} who={d.id} confirm={pick(lang, `Annuler la livraison ${who(d, time)} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${who(d, time)}? The links will stop working.`)} />}</div>
+          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end', minWidth: 0, maxWidth: '100%' }}>
+            {copyLinks ? (
+              <>
+                {l.courier && <DeliveryLink deliveryId={d.id} audience="courier" href={l.courier} lang={lang} label={d.label} />}
+                {l.track && <DeliveryLink deliveryId={d.id} audience="customer" href={l.track} lang={lang} label={d.label} />}
+              </>
+            ) : (
+              <>
+                {l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}
+                {l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}
+              </>
+            )}
+            {proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}
+            {can && d.status !== 'delivered' && d.status !== 'cancelled' && <RemoveButton screen={screenStamp(ctx.session)} lang={lang} done="livraison" url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} who={d.id} confirm={pick(lang, `Annuler la livraison ${who(d, time)} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${who(d, time)}? The links will stop working.`)} />}
+          </div>
         </li>
       );
     })}</ul>
@@ -129,7 +144,7 @@ async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
       </div>
       {open.length > 0 && <ListTools lang={lang} path="/app" q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={open.length} choices={[statusChoice(lang, status, ['created', 'picked_up'])]} />}
       <Card title={pick(lang, 'En cours', 'In progress')} icon="truck" right={ctx.can('deliveries.manage') ? <a className="btn" href="/app/new">{pick(lang, 'Nouvelle livraison', 'New delivery')}</a> : undefined}>
-        {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in progress. Create one with “New delivery”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found} actions />}
+        {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in progress. Create one with “New delivery”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <DeliveryCopyScope><Table ctx={ctx} list={found} actions copyLinks /></DeliveryCopyScope>}
       </Card>
     </>
   );
