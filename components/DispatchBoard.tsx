@@ -76,8 +76,10 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
     setBusy(true); setSaid('');
     const { res, j } = await call(key, `/api/deliveries?id=${encodeURIComponent(d.id)}`, { method: 'DELETE' });
     setBusy(false);
-    if (!res?.ok) setError(j.error ?? offline()); else setSaid(t(`Livraison ${d.label} annulée.`, `Delivery ${d.label} cancelled.`));
-    void load(key);
+    if (res?.ok) { setSaid(t(`Livraison ${d.label} annulée.`, `Delivery ${d.label} cancelled.`)); return void load(key); }
+    // Read again first: a successful reading clears the error line, which would take the refusal with it.
+    await load(key);
+    setError(j.error ?? offline());
   }
 
   async function copy(url: string, what: string) {
