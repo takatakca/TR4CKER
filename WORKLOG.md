@@ -3,7 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
-- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-historique-copie-liens-20270101 (sur #83) → PR brouillon | active | copie FR/EN des liens de livraisons ouvertes depuis l’historique | imports existants inchangés, aucun fichier core/kit lu ou modifié, aucun contact core export/webhooks, tests à Taktak
+- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-historique-copie-liens-20270101 (sur #83) → PR brouillon | code écrit, HOLD | copie FR/EN des liens de livraisons ouvertes depuis l’historique | imports existants inchangés, aucun fichier core/kit lu ou modifié, aucun contact core export/webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-releve-horodatage-20270101 (sur #82) → PR brouillon | code écrit, HOLD | relevé des pourboires FR/EN, année et décalage UTC à la remise | appel existant à appTimeZone, aucun fichier core/kit lu ou modifié, aucun contact core export/webhooks, tests à Taktak
 - 2027-01-01 | PERSO (Claude cloud) | claude/dispatch-refus-garde-20270101 (sur #81) → PR brouillon | code écrit ; tests à Taktak | /dispatch : un refus reste affiché jusqu'à l'action suivante ; la relecture ne l'efface plus
 - 2027-01-01 | PERSO (Claude cloud) | claude/tr4cker-apres-codex-20270101 (sur #80) → PR brouillon | code écrit ; tests à Taktak | tableau de bord : total des pourboires dit partiel quand une commande n'est pas lue ; création : les deux liens ne débordent plus à 320 px
