@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-31 | PERSO (Claude cloud) | claude/avis-arrivee-client-20261231 (sur #44, sans #29) → PR brouillon | code écrit ; tests à Taktak | porte 2 en partie : la page client annonce le départ et l’arrivée (page ouverte, aucun envoi) | Taktak : essai sur de vrais téléphones ; notification page fermée : fournisseur ou service worker à décider
 - 2026-12-31 | PERSO (Claude cloud) | claude/etat-vers-la-suite-20261231 (sur #43, sans #29) → PR brouillon | code écrit ; tests à Taktak | porte 2 : état des livraisons vers la suite (désactivé par défaut) | DÉCIDER : lien de suivi vers le site, contrat V1 ; Food Hub : lire tr4cker.delivery_status
 - 2026-12-31 | PERSO (Claude cloud) | claude/trajet-visible-livreur-20261231 (sur #42, sans #29) → PR brouillon | code écrit ; tests à Taktak | écran du livreur gardé allumé et dernière position envoyée affichée | Taktak : essai sur de vrais téléphones
 - 2026-12-31 | PERSO (Claude cloud) | claude/poste-de-repartition-20261231 (sur #41, sans #29) → PR brouillon | code écrit ; tests à Taktak | porte 2 : écran /dispatch pour la clé « Poste de répartition » proposée sans écran | Taktak : essai sur un appareil du commerce
