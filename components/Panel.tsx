@@ -179,9 +179,26 @@ async function History({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; q
   const q = param(query, 'q'); const status = param(query, 'status');
   const found = list.filter((d) => matches(q, d.label, d.customerFirstName, d.address, d.courierName) && (!status || d.status === status));
   const proofs = tierAtLeast(ctx.tier, 'vip') && ctx.can('deliveries.proof') ? await proofIds(merchantId!, found.slice(0, SHOWN).map((d) => d.id)) : undefined;
+  const periodHref = (period: 1 | 7 | 30, keepFilters = true) => {
+    const params = new URLSearchParams();
+    if (period !== 1) params.set('days', String(period));
+    if (keepFilters && q) params.set('q', q);
+    if (keepFilters && status) params.set('status', status);
+    const search = params.toString();
+    return search ? `/app/deliveries?${search}` : '/app/deliveries';
+  };
   return (
     <>
-    <div className="row no-print" style={{ marginBottom: 16 }}><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>
+    <div className="row no-print" role="group" aria-label={pick(lang, 'Période de l’historique', 'History period')} style={{ marginBottom: 16 }}>
+      {([1, 7, 30] as const).map((period) => (
+        <a key={period} className={`btn${days === period ? '' : ' ghost'}`} href={periodHref(period)} aria-current={days === period ? 'page' : undefined}>
+          {period === 1 ? '24 h' : pick(lang, `${period} jours`, `${period} days`)}
+        </a>
+      ))}
+      {list.length === 0 && (q || status) && (
+        <a className="btn ghost" href={periodHref(days, false)}>{pick(lang, 'Effacer les filtres', 'Clear filters')}</a>
+      )}
+    </div>
     {list.length > 0 && <ListTools lang={lang} path="/app/deliveries" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={list.length} choices={[statusChoice(lang, status, ['created', 'picked_up', 'delivered', 'cancelled'])]} />}
     {list.length > 0 && <PrintButton lang={lang} label={pick(lang, 'Imprimer la liste', 'Print the list')} />}
     <Timings lang={lang} list={found} filtered={Boolean(q || status)} />
