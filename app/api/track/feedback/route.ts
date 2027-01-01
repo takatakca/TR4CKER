@@ -7,6 +7,6 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const b = await readJson(req);
   if (!b) return fail('JSON body required');
-  const r = await leaveFeedback(String(b.token ?? ''), Number(b.rating), b.comment);
+  const r = await leaveFeedback(String(b.token ?? ''), typeof b.rating === 'number' || (typeof b.rating === 'string' && /^[1-5]$/.test(b.rating)) ? Number(b.rating) : NaN, b.comment);
   return r.ok ? ok({ redirect: r.redirect }) : fail(r.error, r.status ?? 400);
 }

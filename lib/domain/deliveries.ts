@@ -140,7 +140,10 @@ async function courierStep(token: string, action: 'picked_up' | 'delivered' | 'p
   if (d.status === 'delivered' || d.status === 'cancelled') return { ok: false, error: 'This delivery is closed.', status: 409 };
   const now = new Date().toISOString();
   if (action === 'position') {
-    const lat = Number(pos?.lat); const lng = Number(pos?.lng);
+    // Only real numbers: an empty value read as 0 would put the courier in the middle of the ocean on the customer's
+    // map. A refused position leaves the last one in place, with its age.
+    const coordinate = (v: unknown) => (typeof v === 'number' ? v : NaN);
+    const lat = coordinate(pos?.lat); const lng = coordinate(pos?.lng);
     if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return { ok: false, error: 'Bad position.' };
     if (d.status !== 'picked_up') return { ok: true, status: d.status };
     d.lastPos = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: now };
