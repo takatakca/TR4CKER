@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ArrivalNotice } from '@/components/ArrivalNotice';
 import { Feedback } from '@/components/Feedback';
+import { TipPrompt } from '@/components/TipPrompt';
 import { PublicFrame } from '@/components/PublicFrame';
 import { getMerchant, merchantTier } from '@/lib/clover/oauth';
 import { byToken, getSettings, recipientPinForCustomer } from '@/lib/domain/deliveries';
@@ -64,6 +65,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
       {d.status === 'picked_up' && d.lastPos && (
         <p>{tr(lang, 'Position du livreur', 'Courier position', 'Ubicación del repartidor')} ({ago} min) · <a href={`https://www.openstreetmap.org/?mlat=${d.lastPos.lat}&mlon=${d.lastPos.lng}#map=16/${d.lastPos.lat}/${d.lastPos.lng}`} target="_blank" rel="noreferrer">{tr(lang, 'Voir sur la carte', 'See on the map', 'Ver en el mapa')}</a></p>
       )}
+      {tipUrl && d.rating === null && <TipPrompt lang={lang} id={d.id} url={tipUrl} />}
       {tipUrl && (
         <section className="card" aria-label={tr(lang, 'Pourboire', 'Tip', 'Propina')} style={{ marginBottom: 12 }}>
           <p>{tr(lang, 'Vous voulez laisser un pourboire ?', 'Would you like to leave a tip?', '¿Desea dejar una propina?')}</p>

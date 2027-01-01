@@ -194,6 +194,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
         <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={r.deliveries} />
         <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={r.tippedDeliveries} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
       </div>
+      {r.deliveries > 0 && <PrintButton label={pick(lang, 'Imprimer le relevé des pourboires', 'Print the tip statement')} />}
       {r.deliveries > 0 && <ListTools lang={lang} path="/app/tips" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Livreur ou numéro', 'Courier or number')} found={tipped.length} total={r.rows.length} />}
       <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien : deux livreurs au même prénom sont additionnés. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link: two couriers with the same first name are added together. Tips come from the order’s payments in Clover.')}>
         {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période. Les pourboires apparaissent après la remise.', 'No delivered delivery in the period. Tips show after the handoff.')}</Empty> : couriers.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
