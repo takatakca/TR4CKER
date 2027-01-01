@@ -1,3 +1,4 @@
+import { unreadable } from '@/lib/domain/plain-values';
 import { staleScreen } from '@/lib/domain/same-business';
 import { spoken } from '@/lib/domain/spoken';
 import { once } from '@/lib/domain/once';
@@ -28,6 +29,8 @@ export const POST = spoken(async (req: Request) => {
   if (!b) return fail(say(langOf(req), 'JSON body required'));
   const other = staleScreen(req, b.forMerchant, c.merchantId);
   if (other) return other;
+  // A list, an object or « true » where a text is expected would be stored and shown to the courier and the customer.
+  if (unreadable(b, ['label', 'orderRef', 'customerFirstName', 'address'])) return fail(say(langOf(req), 'This value cannot be read.'));
   // The screen stamp is not part of what is being created.
   const r = await once(c.merchantId, b, () => createDelivery(c.merchantId, { label: b.label, orderRef: b.orderRef, customerFirstName: b.customerFirstName, address: b.address }));
   if (!r.ok) return fail(say(langOf(req), r.error));
