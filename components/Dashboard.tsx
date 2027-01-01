@@ -69,7 +69,14 @@ export async function Dashboard({ merchantId, lang, days, premium }: { merchantI
             <span className="muted small" style={{ minWidth: 64 }}>{time(e.at)}</span><Badge>{pick(lang, WORDS[e.kind][0], WORDS[e.kind][1])}</Badge><span style={{ flex: '1 1 120px', overflowWrap: 'anywhere' }}>{e.label}</span>
           </div>
         ))}
-        {more('/app/events', 'Voir le journal', 'See the events')}
+        {/* The journal offers 24 h and 7 days. Only delivery history covers 30 days. */}
+        <div className="row no-print">
+          {days === 1
+            ? more('/app/events', 'Voir le journal des dernières 24 h', 'View events from the last 24 hours')
+            : more('/app/events?days=7', 'Voir le journal des 7 derniers jours', 'View events from the last 7 days')}
+          {days === 30 && more('/app/deliveries?days=30',
+            'Voir l’historique des livraisons sur 30 jours', 'View 30-day delivery history')}
+        </div>
       </Card>
     </>
   );
