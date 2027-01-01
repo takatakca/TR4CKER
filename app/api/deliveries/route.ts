@@ -1,3 +1,4 @@
+import { once } from '@/lib/domain/once';
 import { langOf, say } from '@/lib/domain/errors';
 import { cloverConfig } from '@/lib/clover/config';
 import { isCtx, requireMerchantOrDevice } from '@/lib/core/guard';
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   if (!isCtx(c)) return c;
   const b = await readJson(req);
   if (!b) return fail(say(langOf(req), 'JSON body required'));
-  const r = await createDelivery(c.merchantId, { label: b.label, orderRef: b.orderRef, customerFirstName: b.customerFirstName, address: b.address });
+  const r = await once(c.merchantId, b, () => createDelivery(c.merchantId, { label: b.label, orderRef: b.orderRef, customerFirstName: b.customerFirstName, address: b.address }));
   if (!r.ok) return fail(say(langOf(req), r.error));
   const base = cloverConfig.appBaseUrl || new URL(req.url).origin;
   // An order id was given but nothing could be read from Clover: say it, payment and tip would stay empty.

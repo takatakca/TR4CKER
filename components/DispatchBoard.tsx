@@ -22,6 +22,8 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState('');
   // A station moved to another key while a reading is on its way must never show what the first key answers.
+  // The same key until a delivery is known to be created: a second try after a lost answer does not make a second one.
+  const attempt = useRef('');
   const current = useRef(key);
   current.current = key;
   const clock = (iso?: string) => new Date(iso ?? Date.now()).toLocaleTimeString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit' });
@@ -64,10 +66,11 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
     if (busy) return;
     const form = e.currentTarget; const fd = new FormData(form);
     setBusy(true); setSaid('');
-    const { res, j } = await call(key, '/api/deliveries', { method: 'POST', body: JSON.stringify(Object.fromEntries(['label', 'customerFirstName', 'address'].map((n) => [n, String(fd.get(n) ?? '').trim()]))) });
+    attempt.current ||= crypto.randomUUID();
+    const { res, j } = await call(key, '/api/deliveries', { method: 'POST', body: JSON.stringify({ once: attempt.current, ...Object.fromEntries(['label', 'customerFirstName', 'address'].map((n) => [n, String(fd.get(n) ?? '').trim()])) }) });
     setBusy(false);
     if (!res?.ok) return setError(j.error ?? offline());
-    form.reset(); setError(''); setSaid(t('Livraison créée : copiez ses liens ci-dessous.', 'Delivery created: copy its links below.'));
+    attempt.current = ''; form.reset(); setError(''); setSaid(t('Livraison créée : copiez ses liens ci-dessous.', 'Delivery created: copy its links below.'));
     void load(key);
   }
 
