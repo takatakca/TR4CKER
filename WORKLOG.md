@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-releve-portee-20270101 (sur #68) → PR brouillon | active | portée du relevé des pourboires FR/EN à l’écran et à l’impression | tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-export-ecran-20270101 (sur #67) → PR brouillon | code écrit, HOLD | empêcher un export comptable depuis un écran qui ne correspond plus à la session | tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-signature-trace-20270101 (sur #66) → PR brouillon | code écrit, HOLD | signature de remise VIP, éviter les pièces blanches et les traits interrompus | tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-copie-en-cours-20270101 (sur #65) → PR brouillon | code écrit, HOLD | copie des liens existants livreur et client dans En cours, repli manuel FR/EN | tests à Taktak
