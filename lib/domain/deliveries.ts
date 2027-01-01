@@ -70,6 +70,9 @@ export function cleanOrderRef(v: unknown): string | null {
   return (isCloverId(bare) ? bare : typed) || null;
 }
 
+/** How long creating a delivery waits for Clover. */
+const ORDER_WAIT_MS = 5000;
+
 export async function createDelivery(mid: string, input: { label?: unknown; orderRef?: unknown; customerFirstName?: unknown; address?: unknown; source?: 'manual' | 'foodhub'; id?: string }): Promise<{ ok: true; delivery: Delivery; courierToken: string; trackToken: string } | { ok: false; error: string }> {
   const label = String(input.label ?? '').trim().slice(0, 40);
   if (!label) return { ok: false, error: 'Give the delivery a label (order number).' };
@@ -88,7 +91,10 @@ export async function createDelivery(mid: string, input: { label?: unknown; orde
   let out = d;
   if (isCloverId(d.orderRef)) {
     await getStore().setKv(orderKey(mid, d.orderRef), { deliveryId: id });
-    out = (await syncDeliveryOrder(mid, id).catch(() => null)) ?? d;
+    // The links are what the merchant is waiting for: after a few seconds they are given without the order, whose
+    // reading goes on and is saved when Clover answers.
+    const reading = syncDeliveryOrder(mid, id).catch(() => null);
+    out = (await Promise.race([reading, new Promise<null>((r) => setTimeout(() => r(null), ORDER_WAIT_MS))])) ?? d;
   }
   void announce(mid, d, 'created').catch(() => undefined);
   return { ok: true, delivery: out, courierToken: `${id}.${c}`, trackToken: `${id}.${t}` };
@@ -274,7 +280,7 @@ export async function onCloverOrderEvent(e: CloverEvent): Promise<boolean> {
   return !!(await syncDeliveryOrder(e.merchantId, link.deliveryId));
 }
 
-export interface TipsReport {
+export interface TipsReport { unread: number;
   days: number; totalCents: number; tippedDeliveries: number; deliveries: number;
   byCourier: Array<{ name: string | null; tipsCents: number; tipped: number; deliveries: number }>;
   rows: Delivery[];
@@ -295,6 +301,8 @@ export async function tipsReport(mid: string, days: number): Promise<TipsReport>
   }
   const rows = done.filter((d) => (d.clover?.tipCents ?? 0) > 0);
   return {
+    // Linked to a Clover order that was never read: their tips are not in the totals, and the screen says so.
+    unread: done.filter((d) => isCloverId(d.orderRef) && !d.clover).length,
     days, deliveries: done.length, tippedDeliveries: rows.length,
     totalCents: rows.reduce((t, d) => t + (d.clover?.tipCents ?? 0), 0),
     byCourier: [...by.values()].sort((a, b) => b.tipsCents - a.tipsCents || b.deliveries - a.deliveries),

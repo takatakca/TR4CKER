@@ -1,3 +1,5 @@
+import { screenStamp } from '@/lib/domain/same-business';
+import { StaleTab } from './StaleTab';
 import { SharedWords } from './SharedWords';
 import { OlderNote } from './OlderNote';
 import { Dashboard } from './Dashboard';
@@ -32,7 +34,7 @@ export async function Panel(props: { ctx: PageCtx; section: string; query?: Reco
   const cancelled = props.query?.fait === 'livraison';
   const gone = cancelled ? (await listDeliveries(props.ctx.merchantId!, 31 * 24)).find((d) => d.id === props.query?.qui) : undefined;
   const name = gone ? ` ${[gone.label, gone.customerFirstName].filter(Boolean).join(' · ')}` : '';
-  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /><SharedWords lang={props.ctx.lang} /></>;
+  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /><SharedWords lang={props.ctx.lang} /><StaleTab url="/api/deliveries/screen" screen={screenStamp(props.ctx.session)} lang={props.ctx.lang} /></>;
 }
 
 function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
@@ -59,10 +61,11 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
   const o = d.clover;
   if (!o) return <span className="muted">{d.orderRef ? pick(lang, 'Non lue', 'Not read') : '—'}</span>;
   if (o.missing) return <Badge tone="stop">{pick(lang, 'Introuvable dans Clover', 'Not found in Clover')}</Badge>;
-  const [fr, en, tone] = PAY[o.paymentState ?? ''] ?? [o.paymentState ?? '—', o.paymentState ?? '—', 'plain'];
+  const [fr, en, tone] = PAY[o.paymentState ?? ''] ?? (o.paymentState ? ['Autre état dans Clover', 'Other state in Clover', 'plain'] as const : ['—', '—', 'plain'] as const);
   return (
     <>
       <Badge tone={tone}>{pick(lang, fr, en)}</Badge>
+      {o.paymentState !== 'PAID' && <div className="muted small">{pick(lang, 'lu le ', 'read ')}{new Date(o.syncedAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: appTimeZone() })}</div>}
       {o.totalCents !== null && <div className="muted small">{money(o.totalCents, lang)}{showTip && o.tipCents > 0 ? ` · ${pick(lang, 'pourboire', 'tip')} ${money(o.tipCents, lang)}` : ''}</div>}
     </>
   );
@@ -85,7 +88,7 @@ function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[];
         <li key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
           <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<TimingLine lang={lang} d={d} /><div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
           <div style={{ flex: '1 1 110px', minWidth: 0 , overflowWrap: 'anywhere' }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
-          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RemoveButton lang={lang} done="livraison" url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} who={d.id} confirm={pick(lang, `Annuler la livraison ${who(d, time)} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${who(d, time)}? The links will stop working.`)} />}</div>
+          <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>{l.courier && <a href={l.courier} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien livreur', 'Courier link')}</a>}{l.track && <a href={l.track} target="_blank" rel="noopener noreferrer">{pick(lang, 'Lien client', 'Customer link')}</a>}{proofs?.has(d.id) && <a href={`/app/proof/${d.id}`}>{pick(lang, 'Preuve', 'Proof')}</a>}{can && d.status !== 'delivered' && d.status !== 'cancelled' && <RemoveButton screen={screenStamp(ctx.session)} lang={lang} done="livraison" url={`/api/deliveries?id=${d.id}`} label={pick(lang, 'Annuler', 'Cancel')} who={d.id} confirm={pick(lang, `Annuler la livraison ${who(d, time)} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${who(d, time)}? The links will stop working.`)} />}</div>
         </li>
       );
     })}</ul>
@@ -133,19 +136,19 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
   const { lang } = ctx;
   return (
     <Card title={pick(lang, 'Nouvelle livraison', 'New delivery')} icon="plus" sub={pick(lang, 'Envoyez le premier lien au livreur, le second au client. Aucun téléphone n’est gardé.', 'Send the first link to the courier, the second to the customer. No phone number is kept.')}>
-      <ApiForm action="/api/deliveries" lang={lang} extra={{ once: crypto.randomUUID() }} fields={[
+      <ApiForm action="/api/deliveries" lang={lang} extra={{ forMerchant: screenStamp(ctx.session), once: crypto.randomUUID() }} fields={[
         { name: 'label', label: pick(lang, 'Numéro de commande', 'Order number'), required: true },
         { name: 'orderRef', label: pick(lang, 'ID commande Clover (facultatif : état de paiement, montant et pourboire lus dans Clover)', 'Clover order ID (optional: payment state, amount and tip read from Clover)') },
         { name: 'customerFirstName', label: pick(lang, 'Prénom du client', 'Customer first name') },
         { name: 'address', label: pick(lang, 'Adresse', 'Address') },
       ]} submit={pick(lang, 'Créer les liens', 'Create the links')}
-        result={pick(lang, '{twin?Attention : une autre livraison des dernières 24 h porte ce numéro.\n|}{unread?Attention : commande introuvable dans Clover, le paiement et le pourboire ne seront pas lus. Vérifiez l’ID (13 lettres ou chiffres).\n|}Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', '{twin?Warning: another delivery of the last 24 h has this number.\n|}{unread?Warning: order not found in Clover, payment and tip will not be read. Check the ID (13 letters or digits).\n|}Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} />
+        result={pick(lang, '{twin?Attention : une autre livraison des dernières 24 h porte ce numéro.\n|}{unread?Attention : commande non lue dans Clover (ID à vérifier, ou Clover ne répond pas) : paiement et pourboire manquent pour l’instant.\n|}Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', '{twin?Warning: another delivery of the last 24 h has this number.\n|}{unread?Warning: order not read from Clover (check the ID, or Clover is not answering): payment and tip are missing for now.\n|}Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} />
     </Card>
   );
 }
 
 /** Rows drawn at once: the totals use every delivery, the list stays usable on a phone. */
-const SHOWN = 100;
+const SHOWN = 50;
 
 /** The status filter of the delivery lists, with the same words as the badges. */
 const statusChoice = (lang: 'fr' | 'en', value: string, among: Array<keyof typeof STATUS>): Choice => ({
@@ -194,6 +197,14 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
       <div className="row" style={{ marginBottom: 16 }}>
         {([1, 7, 30] as const).map((n) => <a key={n} className={`btn${days === n ? '' : ' ghost'}`} href={n === 1 ? '/app/tips' : `/app/tips?days=${n}`}>{n === 1 ? '24 h' : `${n} ${pick(lang, 'jours', 'days')}`}</a>)}
       </div>
+      {r.deliveries > 0 && (
+        // Kept on screen after the warning goes, so that the result of « Relire » can be read.
+        <div className={r.unread > 0 ? 'banner banner-warn no-print' : 'no-print'} role={r.unread > 0 ? 'alert' : undefined} style={{ marginBottom: 12 }}>
+          {r.unread > 0 && <p style={{ margin: 0 }}>{pick(lang, `${r.unread} livraison(s) dont la commande n’a pas été lue dans Clover : leurs pourboires ne sont pas comptés ici.`, `${r.unread} delivery(ies) whose order was not read from Clover: their tips are not counted here.`)}</p>}
+          {ctx.can('deliveries.manage') && <ApiForm action="/api/deliveries/sync" extra={{ forMerchant: screenStamp(ctx.session) }} lang={lang} tone="ghost" fields={[]} submit={pick(lang, 'Relire dans Clover', 'Read again from Clover')} result={pick(lang, '{refused?Clover a refusé (trop de demandes) ou n’a pas répondu pour {failed} commande(s) : réessayez dans 30 s. |}{read} commande(s) relue(s), {left} encore à lire ou à payer.', '{refused?Clover refused (too many requests) or did not answer for {failed} order(s): try again in 30 s. |}{read} order(s) read again, {left} still to read or unpaid.')} />}
+          {ctx.can('deliveries.manage') && <p className="muted small" style={{ margin: '4px 0 0' }}>{pick(lang, 'La lecture peut prendre une dizaine de secondes ; le bouton affiche « … » pendant ce temps.', 'Reading can take about ten seconds; the button shows “…” meanwhile.')}</p>}
+        </div>
+      )}
       <div className="grid">
         <Stat label={pick(lang, 'Pourboires', 'Tips')} value={money(r.totalCents, lang)} note={period} />
         <Stat label={pick(lang, 'Livraisons livrées', 'Delivered')} value={r.deliveries} />
@@ -229,12 +240,12 @@ async function Reviews({ ctx, query }: { ctx: PageCtx; query?: Query }) {
     <>
       <Card title={pick(lang, 'Où vont les bons avis', 'Where good reviews go')} icon="star" sub={pick(lang, '4–5 étoiles : le client est invité sur votre page Google. 1–3 : l’avis reste ici, privé, pour vous.', '4–5 stars: the customer is invited to your Google page. 1–3: the review stays here, private, for you.')}>
         {ctx.can('deliveries.settings')
-          ? <ApiForm action="/api/deliveries/settings" method="PUT" fields={[{ name: 'googleReviewUrl', label: pick(lang, 'Lien d’avis Google', 'Google review link'), type: 'url', defaultValue: s.googleReviewUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Enregistré.', 'Saved.')} />
+          ? <ApiForm action="/api/deliveries/settings" extra={{ forMerchant: screenStamp(ctx.session) }} method="PUT" fields={[{ name: 'googleReviewUrl', label: pick(lang, 'Lien d’avis Google', 'Google review link'), type: 'url', defaultValue: s.googleReviewUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Enregistré.', 'Saved.')} />
           : <p className="muted">{s.googleReviewUrl ?? pick(lang, 'Aucun lien pour l’instant.', 'No link yet.')}</p>}
       </Card>
       <Card title={pick(lang, 'Pourboire en ligne', 'Online tip')} icon="money" sub={pick(lang, 'Votre lien de paiement Clover. Le client le voit une fois la commande livrée. TR4CKER ne touche pas l’argent, et ces montants n’apparaissent pas dans l’écran Pourboires.', 'Your Clover payment link. The customer sees it once the order is delivered. TR4CKER never handles the money, and these amounts do not show on the Tips screen.')}>
         {ctx.can('deliveries.settings')
-          ? <ApiForm action="/api/deliveries/settings" method="PUT" lang={lang} extra={{ which: 'tip' }} fields={[{ name: 'tipUrl', label: pick(lang, 'Lien Clover pour le pourboire (vide pour le retirer)', 'Clover tip link (empty to remove it)'), type: 'url', defaultValue: s.tipUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Lien de pourboire enregistré.', 'Tip link saved.')} />
+          ? <ApiForm action="/api/deliveries/settings" method="PUT" lang={lang} extra={{ which: 'tip', forMerchant: screenStamp(ctx.session) }} fields={[{ name: 'tipUrl', label: pick(lang, 'Lien Clover pour le pourboire (vide pour le retirer)', 'Clover tip link (empty to remove it)'), type: 'url', defaultValue: s.tipUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Lien de pourboire enregistré.', 'Tip link saved.')} />
           : <p className="muted" style={{ overflowWrap: 'anywhere' }}>{s.tipUrl ?? pick(lang, 'Aucun lien pour l’instant.', 'No link yet.')}</p>}
       </Card>
       {rated.length > 0 && <ListTools lang={lang} path="/app/reviews" q={q} placeholder={pick(lang, 'Numéro, livreur ou commentaire', 'Number, courier or comment')} found={found.length} total={rated.length} choices={[{ name: 'note', label: pick(lang, 'Note', 'Rating'), value: note, options: [['', pick(lang, 'Toutes', 'All')], ['low', pick(lang, '1 à 3 étoiles', '1 to 3 stars')], ['high', pick(lang, '4 et 5 étoiles', '4 and 5 stars')]] }]} />}
