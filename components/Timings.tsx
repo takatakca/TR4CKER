@@ -6,12 +6,20 @@ import { median, timing, type Timed } from '@/lib/domain/timings';
 
 export const span = (lang: Lang, m: number | null) => (m === null ? '—' : ageLabel(lang, m));
 
-export function Timings({ lang, list }: { lang: Lang; list: Timed[] }) {
+export function Timings({ lang, list, filtered = false }: { lang: Lang; list: Timed[]; filtered?: boolean }) {
   const all = list.map(timing);
   const delivered = all.filter((t) => t.total !== null).length;
   if (!delivered) return null;
+
+  const n = count(lang, delivered);
+  const scope = filtered ? pick(lang, 'parmi les résultats filtrés', 'in the filtered results') : pick(lang, 'sur la période', 'in this period');
+  const description = pick(
+    lang,
+    `Médianes pour ${n} ${delivered === 1 ? 'livraison terminée' : 'livraisons terminées'} ${scope}, d’après les boutons « Ramassée » et « Livrée ».`,
+    `Medians for ${n} delivered ${delivered === 1 ? 'order' : 'orders'} ${scope}, based on the “Picked up” and “Delivered” buttons.`,
+  );
   return (
-    <Card title={pick(lang, 'Temps de livraison', 'Delivery times')} icon="clock" sub={pick(lang, `Valeur médiane sur les ${count(lang, delivered)} livraison(s) livrées de la période, d’après les boutons « Ramassée » et « Livrée ».`, `Median over the ${count(lang, delivered)} delivered order(s) of the period, from the “Picked up” and “Delivered” buttons.`)}>
+    <Card title={pick(lang, 'Temps de livraison', 'Delivery times')} icon="clock" sub={description}>
       <div className="grid">
         <Stat label={pick(lang, 'Avant le ramassage', 'Before pickup')} value={span(lang, median(all.map((t) => t.wait)))} />
         <Stat label={pick(lang, 'Sur la route', 'On the road')} value={span(lang, median(all.map((t) => t.road)))} />
