@@ -2,6 +2,7 @@
 
 // The dispatch station: a store device plugged in with a « dispatch » device key. Deliveries in progress, their
 // links, a new delivery, cancelling. It acts as an employee and sees no PIN.
+import { CutNotice } from './CutNotice';
 import { count } from '@/lib/domain/count';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
@@ -93,7 +94,7 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
 
   const open = (list ?? []).filter((d) => d.status === 'created' || d.status === 'picked_up').sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const delivered = (list ?? []).filter((d) => d.status === 'delivered').length;
-  const field = (name: string, label: string, required = false) => <div className="field"><label htmlFor={name}>{label}{required ? ' *' : ''}</label><input id={name} name={name} required={required} maxLength={name === 'address' ? 120 : 40} autoComplete="off" /></div>;
+  const field = (name: string, label: string, required = false) => <div className="field"><label htmlFor={name}>{label}{required ? ' *' : ''}</label><input id={name} name={name} required={required} autoComplete="off" /></div>;
 
   return (
     <main style={{ maxWidth: 820, margin: '0 auto', padding: 20, overflowWrap: 'anywhere' }}>
@@ -106,10 +107,10 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
         </form>
       ) : (
         <>
-          <form onSubmit={create} className="api-form card" style={{ padding: 16, marginBottom: 16 }}>
+          <CutNotice lang={lang} rules={{ label: { max: 40 }, customerFirstName: { max: 30 }, address: { max: 200 } }}><form onSubmit={create} className="api-form card" style={{ padding: 16, marginBottom: 16 }}>
             <h2 style={{ marginTop: 0 }}>{t('Nouvelle livraison', 'New delivery')}</h2>
             <div className="row">{field('label', t('Numéro de commande', 'Order number'), true)}{field('customerFirstName', t('Prénom du client', 'Customer first name'))}{field('address', t('Adresse', 'Address'))}<button type="submit" disabled={busy}>{busy ? '…' : t('Créer', 'Create')}</button></div>
-          </form>
+          </form></CutNotice>
           {/* The buttons are on the cards, far down a long list: what they answer stays on screen. */}
           {(error || said || shown) && (
             <div style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--navy, #050c1e)', paddingBlock: 4 }}>
