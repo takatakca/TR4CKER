@@ -13,6 +13,10 @@ export const SCREEN_HELP: Record<string, Line[]> = {
     ['« Preuve » (forfait VIP) montre la signature ou la photo quand le livreur en a ajouté une, pendant 30 jours.', '“Proof” (VIP plan) shows the signature or photo when the courier added one, for 30 days.'],
   ],
   tips: [['Les totaux couvrent toute la période ; la recherche ne filtre que les listes par livreur et par livraison.', 'Totals cover the whole period; the search only filters the lists per courier and per delivery.']],
+  site: [
+    ['Activez l’envoi pour que la suite TAKATAK connaisse l’état des livraisons liées à une commande Clover.', 'Turn sending on so that the TAKATAK suite knows the status of deliveries linked to a Clover order.'],
+    ['Aucun nom, adresse, position ni lien de suivi n’est envoyé.', 'No name, address, position or tracking link is sent.'],
+  ],
   reviews: [['4 et 5 étoiles : le client est invité sur votre page Google. 1 à 3 : l’avis reste privé, ici. Cherchez ou filtrez par note.', '4 and 5 stars: the customer is invited to your Google page. 1 to 3: the review stays private, here. Search or filter by rating.']],
   accounting: [['Fichier CSV des livraisons sur 7, 31 ou 92 jours, sans nom ni adresse de client.', 'CSV file of deliveries over 7, 31 or 92 days, with no customer name or address.']],
 };

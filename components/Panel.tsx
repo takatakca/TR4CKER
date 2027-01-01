@@ -1,3 +1,4 @@
+import { SuiteSite } from './SuiteSite';
 import { Done, RemoveButton } from './RemoveButton';
 import { matches, param, type Query } from '@/lib/domain/search';
 import { ListTools, type Choice } from './ListTools';
@@ -37,6 +38,7 @@ function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?
     case 'tips': return <Tips ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} query={query} />;
     case 'reviews': return <Reviews ctx={ctx} query={query} />;
     case 'accounting': return <Accounting ctx={ctx} />;
+    case 'site': return <SuiteSite merchantId={ctx.merchantId!} lang={ctx.lang} />;
     default: return null;
   }
 }
