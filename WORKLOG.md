@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2026-12-31 | PERSO (Claude cloud) | claude/lectures-paralleles-20261231 → PR brouillon | code écrit ; tests à Taktak | relecture Clover 4 à la fois, attente expliquée | Taktak : tests ; retrait d’adresse (PR 29) toujours dans la pile, contraire à la décision de Pierre
 - 2026-12-31 | PERSO (Claude cloud) | claude/clover-lent-20261231 → PR brouillon | code écrit ; tests à Taktak | liens donnés après 5 s même si Clover traîne ; relecture bornée | Taktak : tests avec un vrai Clover ; retrait d’adresse (PR 29) contraire à la décision de Pierre
 - 2026-12-31 | PERSO (Claude cloud) | claude/pannes-partielles-20261231 → PR brouillon | code écrit ; tests à Taktak | pourboires incomplets annoncés, « Relire dans Clover », date de lecture, message de création corrigé | Taktak : tests avec un vrai Clover
 - 2026-12-31 | PERSO (Claude cloud) | claude/erreurs-humaines-20261231 → PR brouillon | code écrit ; tests à Taktak | code de paiement inconnu et erreur d’annulation en mots clairs | Taktak : tests
