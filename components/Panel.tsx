@@ -48,7 +48,7 @@ function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?
     case 'deliveries': return <History ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} query={query} />;
     case 'tips': return <Tips ctx={ctx} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} query={query} />;
     case 'reviews': return <Reviews ctx={ctx} query={query} />;
-    case 'accounting': return <Accounting ctx={ctx} />;
+    case 'accounting': return <Accounting ctx={ctx} blocked={query?.export === 'blocked'} />;
     case 'dashboard': return <Dashboard merchantId={ctx.merchantId!} lang={ctx.lang} days={query?.days === '30' ? 30 : query?.days === '7' ? 7 : 1} premium={tierAtLeast(ctx.tier, 'premium')} />;
     case 'events': return <Events merchantId={ctx.merchantId!} lang={ctx.lang} days={query?.days === '7' ? 7 : 1} />;
     case 'site': return <SuiteSite merchantId={ctx.merchantId!} lang={ctx.lang} />;
@@ -194,11 +194,26 @@ async function History({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; q
   );
 }
 
-function Accounting({ ctx }: { ctx: PageCtx }) {
+function Accounting({ ctx, blocked }: { ctx: PageCtx; blocked: boolean }) {
   const { lang } = ctx;
   return (
     <Card title={pick(lang, 'Export comptable', 'Accounting export')} icon="download" sub={pick(lang, 'Sans nom ni adresse de client. Les montants viennent des commandes Clover liées.', 'No customer name or address. Amounts come from the linked Clover orders.')}>
-      <div className="row">{[7, 31, 92].map((d) => <a key={d} className="btn" href={`/api/deliveries/export?days=${d}`}>{d} {pick(lang, 'jours', 'days')}</a>)}</div>
+      {blocked && (
+        <p role="alert" className="banner banner-warn">
+          {pick(lang,
+            'Aucun fichier téléchargé. La demande ne correspond plus à cet écran. Vérifiez le commerce et le compte affichés, puis choisissez de nouveau la période.',
+            'No file was downloaded. The request no longer matches this screen. Check the business and account shown, then select the date range again.')}
+        </p>
+      )}
+      <form className="row" action="/api/deliveries/export" method="post">
+        <input type="hidden" name="screen" value={screenStamp(ctx.session)} />
+        {[7, 31, 92].map((days) => (
+          <button key={days} type="submit" name="days" value={days}
+            aria-label={pick(lang, `Télécharger le CSV des ${days} derniers jours`, `Download CSV for the last ${days} days`)}>
+            {days} {pick(lang, 'jours', 'days')}
+          </button>
+        ))}
+      </form>
     </Card>
   );
 }
