@@ -3,6 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
+- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-impression-volets-20270101 (sur #77) → PR brouillon | active | impression FR/EN, préserver les volets et expliquer une impression indisponible | références partagées de Panel inchangées, aucun fichier core/kit lu ou modifié, aucun contact core export/webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-retour-permission-arrivee-20270101 (sur #76) → PR brouillon | code écrit, HOLD | retour FR/EN/ES quand le navigateur refuse ou ne confirme pas les notifications d’arrivée | aucun contact core/kit, export ou webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-langue-reessai-20270101 (sur #75) → PR brouillon | code écrit, HOLD | langue de la page indisponible et nouvel essai même si les témoins sont bloqués | préférence lang existante en lecture, aucun fichier core/kit lu ou modifié, aucun contact export/webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-aide-accessible-20270101 (sur #74) → PR brouillon | code écrit, HOLD | accès à l’aide client et livreur FR/EN/ES sans recouvrir les commandes ni la signature | aucun contact core/kit, export ou webhooks, tests à Taktak
