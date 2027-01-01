@@ -1,3 +1,5 @@
+import { screenStamp } from '@/lib/domain/same-business';
+import { StaleTab } from './StaleTab';
 import { SharedWords } from './SharedWords';
 import { OlderNote } from './OlderNote';
 import { Dashboard } from './Dashboard';
@@ -32,7 +34,7 @@ export async function Panel(props: { ctx: PageCtx; section: string; query?: Reco
   const cancelled = props.query?.fait === 'livraison';
   const gone = cancelled ? (await listDeliveries(props.ctx.merchantId!, 31 * 24)).find((d) => d.id === props.query?.qui) : undefined;
   const name = gone ? ` ${[gone.label, gone.customerFirstName].filter(Boolean).join(' · ')}` : '';
-  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /><SharedWords lang={props.ctx.lang} /></>;
+  return <>{cancelled && <Done text={pick(props.ctx.lang, `Livraison${name} annulée : ses liens ne fonctionnent plus.`, `Delivery${name} cancelled: its links no longer work.`)} stamp={props.query?.t ?? ''} />}{screen(props)}<ScreenHelp lang={props.ctx.lang} lines={lines} /><SharedWords lang={props.ctx.lang} /><StaleTab url="/api/deliveries/screen" screen={screenStamp(props.ctx.session)} lang={props.ctx.lang} /></>;
 }
 
 function screen({ ctx, section, query }: { ctx: PageCtx; section: string; query?: Record<string, string> }) {
@@ -134,7 +136,7 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
   const { lang } = ctx;
   return (
     <Card title={pick(lang, 'Nouvelle livraison', 'New delivery')} icon="plus" sub={pick(lang, 'Envoyez le premier lien au livreur, le second au client. Aucun téléphone n’est gardé.', 'Send the first link to the courier, the second to the customer. No phone number is kept.')}>
-      <ApiForm action="/api/deliveries" lang={lang} extra={{ once: crypto.randomUUID() }} fields={[
+      <ApiForm action="/api/deliveries" lang={lang} extra={{ forMerchant: screenStamp(ctx.session), once: crypto.randomUUID() }} fields={[
         { name: 'label', label: pick(lang, 'Numéro de commande', 'Order number'), required: true },
         { name: 'orderRef', label: pick(lang, 'ID commande Clover (facultatif : état de paiement, montant et pourboire lus dans Clover)', 'Clover order ID (optional: payment state, amount and tip read from Clover)') },
         { name: 'customerFirstName', label: pick(lang, 'Prénom du client', 'Customer first name') },
@@ -243,7 +245,7 @@ async function Reviews({ ctx, query }: { ctx: PageCtx; query?: Query }) {
       </Card>
       <Card title={pick(lang, 'Pourboire en ligne', 'Online tip')} icon="money" sub={pick(lang, 'Votre lien de paiement Clover. Le client le voit une fois la commande livrée. TR4CKER ne touche pas l’argent, et ces montants n’apparaissent pas dans l’écran Pourboires.', 'Your Clover payment link. The customer sees it once the order is delivered. TR4CKER never handles the money, and these amounts do not show on the Tips screen.')}>
         {ctx.can('deliveries.settings')
-          ? <ApiForm action="/api/deliveries/settings" method="PUT" lang={lang} extra={{ which: 'tip' }} fields={[{ name: 'tipUrl', label: pick(lang, 'Lien Clover pour le pourboire (vide pour le retirer)', 'Clover tip link (empty to remove it)'), type: 'url', defaultValue: s.tipUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Lien de pourboire enregistré.', 'Tip link saved.')} />
+          ? <ApiForm action="/api/deliveries/settings" method="PUT" lang={lang} extra={{ which: 'tip', forMerchant: screenStamp(ctx.session) }} fields={[{ name: 'tipUrl', label: pick(lang, 'Lien Clover pour le pourboire (vide pour le retirer)', 'Clover tip link (empty to remove it)'), type: 'url', defaultValue: s.tipUrl ?? '' }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Lien de pourboire enregistré.', 'Tip link saved.')} />
           : <p className="muted" style={{ overflowWrap: 'anywhere' }}>{s.tipUrl ?? pick(lang, 'Aucun lien pour l’instant.', 'No link yet.')}</p>}
       </Card>
       {rated.length > 0 && <ListTools lang={lang} path="/app/reviews" q={q} placeholder={pick(lang, 'Numéro, livreur ou commentaire', 'Number, courier or comment')} found={found.length} total={rated.length} choices={[{ name: 'note', label: pick(lang, 'Note', 'Rating'), value: note, options: [['', pick(lang, 'Toutes', 'All')], ['low', pick(lang, '1 à 3 étoiles', '1 to 3 stars')], ['high', pick(lang, '4 et 5 étoiles', '4 and 5 stars')]] }]} />}
