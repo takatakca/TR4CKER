@@ -1,0 +1,71 @@
+// One screen for the period: deliveries, times, tips, reviews and the latest events, from what TR4CKER already holds.
+// Internal to TR4CKER: it is not connected to the TAKATAK V1 dashboard or to a website.
+import { span } from './Timings';
+import { Badge, Card, Empty, Stat } from './ui';
+import { money, pick, type Lang } from '@/lib/core/i18n';
+import { appTimeZone } from '@/lib/core/time';
+import { listDeliveries } from '@/lib/domain/deliveries';
+import { events, type Kind } from '@/lib/domain/events';
+import { median, timing } from '@/lib/domain/timings';
+
+const WORDS: Record<Kind, [string, string]> = { created: ['Créée', 'Created'], picked_up: ['Ramassée', 'Picked up'], delivered: ['Livrée', 'Delivered'], cancelled: ['Annulée', 'Cancelled'] };
+
+export async function Dashboard({ merchantId, lang, days, premium }: { merchantId: string; lang: Lang; days: 1 | 7 | 30; premium: boolean }) {
+  const list = await listDeliveries(merchantId, days * 24);
+  const count = (s: string) => list.filter((d) => d.status === s).length;
+  const times = list.map(timing);
+  const done = list.filter((d) => d.status === 'delivered');
+  const tips = done.reduce((t, d) => t + (d.clover?.tipCents ?? 0), 0);
+  const rated = list.filter((d) => d.rating !== null);
+  const average = rated.length ? rated.reduce((t, d) => t + d.rating!, 0) / rated.length : null;
+  const last = events(list, Date.now() - days * 86400_000).slice(0, 8);
+  const now = list.filter((d) => d.status === 'picked_up');
+  const time = (iso: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { ...(days === 1 ? {} : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit', timeZone: appTimeZone() });
+  const more = (href: string, fr: string, en: string) => <p className="no-print" style={{ marginBottom: 0 }}><a href={href}>{pick(lang, fr, en)}</a></p>;
+  const q = days === 1 ? '' : `?days=${days}`;
+  return (
+    <>
+      <meta httpEquiv="refresh" content="60" />
+      <div className="row no-print" style={{ marginBottom: 16 }}>
+        {([1, 7, 30] as const).map((n) => <a key={n} className={`btn${days === n ? '' : ' ghost'}`} aria-current={days === n ? 'true' : undefined} href={n === 1 ? '/app/dashboard' : `/app/dashboard?days=${n}`}>{n === 1 ? '24 h' : `${n} ${pick(lang, 'jours', 'days')}`}</a>)}
+      </div>
+      <Card title={pick(lang, 'Livraisons', 'Deliveries')} icon="truck">
+        <div className="grid">
+          <Stat label={pick(lang, 'Créées', 'Created')} value={list.length} />
+          <Stat label={pick(lang, 'À ramasser', 'To pick up')} value={count('created')} />
+          <Stat label={pick(lang, 'En route', 'On the way')} value={now.length} />
+          <Stat label={pick(lang, 'Livrées', 'Delivered')} value={done.length} />
+          <Stat label={pick(lang, 'Annulées', 'Cancelled')} value={count('cancelled')} />
+        </div>
+        {now.length > 0 && <p className="muted small">{pick(lang, 'En route : ', 'On the way: ')}{now.map((d) => `${d.label}${d.courierName ? ` (${d.courierName})` : ''}`).join(', ')}</p>}
+        {more(`/app/deliveries${q}`, 'Voir l’historique', 'See the history')}
+      </Card>
+      <Card title={pick(lang, 'Temps (valeur médiane)', 'Times (median)')} icon="clock">
+        <div className="grid">
+          <Stat label={pick(lang, 'Avant le ramassage', 'Before pickup')} value={span(lang, median(times.map((t) => t.wait)))} />
+          <Stat label={pick(lang, 'Sur la route', 'On the road')} value={span(lang, median(times.map((t) => t.road)))} />
+          <Stat label={pick(lang, 'De la commande à la remise', 'Order to handoff')} value={span(lang, median(times.map((t) => t.total)))} />
+        </div>
+      </Card>
+      {premium && (
+        <Card title={pick(lang, 'Pourboires et avis', 'Tips and reviews')} icon="star">
+          <div className="grid">
+            <Stat label={pick(lang, 'Pourboires (Clover)', 'Tips (Clover)')} value={money(tips, lang)} />
+            <Stat label={pick(lang, 'Note moyenne', 'Average rating')} value={average === null ? '—' : `${average.toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { maximumFractionDigits: 1 })} / 5`} />
+            <Stat label={pick(lang, 'Avis reçus', 'Reviews received')} value={rated.length} />
+            <Stat label={pick(lang, 'Avis de 1 à 3', 'Reviews of 1 to 3')} value={rated.filter((d) => d.rating! <= 3).length} />
+          </div>
+          <div className="row">{more(`/app/tips${q}`, 'Voir les pourboires', 'See the tips')}{more('/app/reviews', 'Voir les avis', 'See the reviews')}</div>
+        </Card>
+      )}
+      <Card title={pick(lang, 'Derniers événements', 'Latest events')} icon="log">
+        {last.length === 0 ? <Empty icon="truck">{pick(lang, 'Rien pour cette période.', 'Nothing for this period.')}</Empty> : last.map((e) => (
+          <div key={`${e.id}:${e.kind}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '6px 0' }}>
+            <span className="muted small" style={{ minWidth: 64 }}>{time(e.at)}</span><Badge>{pick(lang, WORDS[e.kind][0], WORDS[e.kind][1])}</Badge><span style={{ flex: '1 1 120px', overflowWrap: 'anywhere' }}>{e.label}</span>
+          </div>
+        ))}
+        {more('/app/events', 'Voir le journal', 'See the events')}
+      </Card>
+    </>
+  );
+}

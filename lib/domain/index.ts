@@ -15,6 +15,7 @@ export const hooks: AppHooks = {
 
 export const sections: AppSection[] = [
   { slug: '', fr: 'En cours', en: 'In progress', icon: 'truck', hintFr: 'Les livraisons à ramasser et en route, avec leurs liens.', hintEn: 'Deliveries to pick up and on the way, with their links.' },
+  { slug: 'dashboard', fr: 'Tableau de bord', en: 'Dashboard', icon: 'chart', hintFr: 'La période d’un coup d’œil : livraisons, temps, pourboires, avis et événements.', hintEn: 'The period at a glance: deliveries, times, tips, reviews and events.' },
   { slug: 'new', fr: 'Nouvelle livraison', en: 'New delivery', icon: 'plus', view: 'deliveries.manage', hintFr: 'Deux liens : un pour le livreur, un pour le client.', hintEn: 'Two links: one for the courier, one for the customer.' },
   { slug: 'deliveries', fr: 'Historique', en: 'History', icon: 'list', hintFr: 'Toutes les livraisons de la période, leur état et leur avis.', hintEn: 'Every delivery of the period, its status and review.' },
   { slug: 'tips', fr: 'Pourboires', en: 'Tips', icon: 'money', tier: 'premium', hintFr: 'Les pourboires pris dans Clover, par livreur et par livraison.', hintEn: 'Tips taken in Clover, per courier and per delivery.' },
