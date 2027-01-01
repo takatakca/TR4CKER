@@ -9,7 +9,7 @@ import { TripStatus } from './TripStatus';
 // payment left to collect at the door when the linked Clover order is not paid.
 import { useEffect, useRef, useState } from 'react';
 import { apiError, type PLang } from '@/lib/domain/public-i18n';
-import { ProofCapture } from './ProofCapture';
+import { ProofCapture, type PhotoState } from './ProofCapture';
 
 const T = (lang: PLang, fr: string, en: string, es: string) => (lang === 'en' ? en : lang === 'es' ? es : fr);
 
@@ -25,6 +25,13 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [warned, setWarned] = useState(arriving);
   const [denied, setDenied] = useState(false);
+  const [photoState, setPhotoState] = useState<PhotoState>('empty');
+  const photoPending = useRef(false);
+  function changePhotoState(next: PhotoState) {
+    // Guard keyboard submission immediately, including before the next render.
+    photoPending.current = next === 'preparing' || next === 'failed';
+    setPhotoState(next);
+  }
   const proof = useRef<{ signature?: string; photo?: string }>({});
   const t = (fr: string, en: string, es: string) => T(lang, fr, en, es);
   // One tap, one request: a second tap on « Picked up » or « Delivered » is ignored while the first one is on its way.
@@ -91,13 +98,13 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
         ? <p className="banner banner-info" role="status">{t('Le client voit que vous arrivez.', 'The customer sees you are arriving.', 'El cliente ve que usted está llegando.')}</p>
         : <p><button type="button" className="ghost" style={big} disabled={busy} onClick={() => void send('arriving')}>{t('J’arrive dans quelques minutes', 'I am a few minutes away', 'Llego en unos minutos')}</button></p>)}
       {status === 'picked_up' && (
-        <form onSubmit={(e) => { e.preventDefault(); void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (photoPending.current || (requiresPin && pin.length !== 6)) return; void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
           {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}
             <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" style={{ display: 'block', width: '100%', minHeight: 56, fontSize: 28, letterSpacing: 8 }} />
           </label>}
           {requiresPin && pin.length > 0 && pin.length < 6 && <p className="muted small" role="status">{t(`Encore ${6 - pin.length} chiffre${6 - pin.length > 1 ? 's' : ''}.`, `${6 - pin.length} more digit${6 - pin.length > 1 ? 's' : ''}.`, `Faltan ${6 - pin.length} dígito${6 - pin.length > 1 ? 's' : ''}.`)}</p>}
-          {allowProof && <ProofCapture lang={lang} value={proof} />}
-          <button type="submit" style={big} disabled={busy || (requiresPin && pin.length !== 6)}>{t('Livrée', 'Delivered', 'Entregado')}</button>
+          {allowProof && <ProofCapture lang={lang} value={proof} state={photoState} onState={changePhotoState} disabled={busy} />}
+          <button type="submit" style={big} disabled={busy || photoState === 'preparing' || photoState === 'failed' || (requiresPin && pin.length !== 6)}>{t('Livrée', 'Delivered', 'Entregado')}</button>
         </form>
       )}
       {status === 'delivered' && <p className="banner banner-info" role="status">{t('Remise confirmée. Merci ! Vous pouvez fermer cette page.', 'Handoff confirmed. Thank you! You can close this page.', 'Entrega confirmada. ¡Gracias! Puede cerrar esta página.')}</p>}
