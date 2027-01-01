@@ -1,5 +1,6 @@
 'use client';
 
+import { CutNotice } from './CutNotice';
 import { TripStatus } from './TripStatus';
 
 // The courier's page: pickup, live location and recipient PIN-verified handoff.
@@ -78,9 +79,9 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
       {payment && status !== 'delivered' && status !== 'cancelled' && <p className="banner banner-info">{payment}</p>}
       {status === 'created' && (
         <form onSubmit={(e) => { e.preventDefault(); void send('picked_up', name.trim() ? { courierName: name.trim() } : {}); }}>
-          <label style={{ display: 'block', margin: '12px 0' }}>{t('Votre prénom (facultatif, pour vos pourboires)', 'Your first name (optional, for your tips)', 'Su nombre (opcional, para sus propinas)')}
-            <input value={name} maxLength={30} autoComplete="given-name" onChange={(e) => setName(e.target.value)} style={{ display: 'block', width: '100%', minHeight: 48, fontSize: 18 }} />
-          </label>
+          <CutNotice lang={lang} rules={{ courierName: { max: 30, how: 'person' } }}><label style={{ display: 'block', margin: '12px 0' }}>{t('Votre prénom (facultatif, pour vos pourboires)', 'Your first name (optional, for your tips)', 'Su nombre (opcional, para sus propinas)')}
+            <input name="courierName" value={name} autoComplete="given-name" onChange={(e) => setName(e.target.value)} style={{ display: 'block', width: '100%', minHeight: 48, fontSize: 18 }} />
+          </label></CutNotice>
           <p className="muted small">{t('En touchant « Ramassée », la position de ce téléphone est envoyée au client toutes les 20 secondes, jusqu’à « Livrée », puis effacée.', 'When you tap “Picked up”, this phone’s position is sent to the customer every 20 seconds until “Delivered”, then erased.', 'Al tocar «Recogido», la ubicación de este teléfono se envía al cliente cada 20 segundos hasta «Entregado» y luego se borra.')}</p>
           <button type="submit" style={big} disabled={busy}>{t('Ramassée', 'Picked up', 'Recogido')}</button>
         </form>

@@ -5,6 +5,7 @@
 // Clover order (2026-12-07): a delivery linked to a Clover order ID shows the order's payment state, total and tip, read
 // live from the merchant's Clover on creation, on Orders/Payments webhooks and when the courier marks it delivered.
 // The courier may give a first name on their link, so tips can be added up per courier (Premium).
+import { cleanName } from './field-limits';
 import { announce } from './suite-status';
 import crypto from 'node:crypto';
 import type { CloverEvent } from '../hooks';
@@ -39,7 +40,7 @@ const pinHash = (s: string, salt: string) => crypto.scryptSync(s, salt, 32).toSt
 export const CUSTOMER_KEEP_DAYS = 30;
 const orderKey = (mid: string, orderId: string) => `m:${mid}:tracker:order:${orderId}`;
 /** A first name: letters, spaces, apostrophes and dashes, 30 characters at most. */
-export const cleanName = (v: unknown) => String(v ?? '').normalize('NFC').replace(/[^\p{L}\p{M} '’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30) || null;
+export { cleanName };
 
 export async function getSettings(mid: string): Promise<TrackerSettings> {
   return { googleReviewUrl: null, tipUrl: null, ...((await getStore().getKv<TrackerSettings>(key(mid))) ?? {}) };

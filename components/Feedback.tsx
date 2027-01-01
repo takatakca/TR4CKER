@@ -1,5 +1,6 @@
 'use client';
 
+import { CutNotice } from './CutNotice';
 import { useRef, useState } from 'react';
 import { apiError, type PLang } from '@/lib/domain/public-i18n';
 
@@ -27,7 +28,7 @@ export function Feedback({ token, lang }: { token: string; lang: PLang }) {
     <div>
       <p>{t('Comment s’est passée votre livraison ?', 'How was your delivery?', '¿Qué tal fue su entrega?')}</p>
       <div className="row">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={n === rating} className={n <= rating ? '' : 'ghost'} aria-label={t(`${n} étoile${n > 1 ? 's' : ''}`, `${n} star${n > 1 ? 's' : ''}`, `${n} estrella${n > 1 ? 's' : ''}`)} onClick={() => setRating(n)}>★</button>)}</div>
-      {rating > 0 && rating <= 3 && <><label htmlFor="c">{t('Dites-nous ce qui n’a pas été', 'Tell us what went wrong', 'Díganos qué salió mal')}</label><textarea id="c" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} /></>}
+      {rating > 0 && rating <= 3 && <><CutNotice lang={lang} rules={{ comment: { max: 1000 } }}><label htmlFor="c">{t('Dites-nous ce qui n’a pas été', 'Tell us what went wrong', 'Díganos qué salió mal')}</label><textarea id="c" name="comment" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} /></CutNotice></>}
       <p><button disabled={!rating || busy} onClick={go}>{t('Envoyer', 'Send', 'Enviar')}</button></p>
       {err && <p className="banner banner-stop" role="alert">{err}</p>}
     </div>
