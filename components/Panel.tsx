@@ -78,7 +78,9 @@ export function CloverCell({ d, lang, showTip }: { d: Delivery; lang: Lang; show
 /** Enough to tell two deliveries apart: number, customer, address and time. */
 const who = (d: Delivery, time: (iso: string) => string) => [d.label, d.customerFirstName, d.address, time(d.createdAt)].filter(Boolean).join(' · ');
 
-function Table({ ctx, list, actions, proofs, copyLinks = false }: { copyLinks?: boolean; ctx: PageCtx; list: Delivery[]; actions: boolean; proofs?: Set<string> }) {
+const isOpenDelivery = (d: Delivery) => d.status === 'created' || d.status === 'picked_up';
+
+function Table({ ctx, list, actions, proofs }: { ctx: PageCtx; list: Delivery[]; actions: boolean; proofs?: Set<string> }) {
   const { lang } = ctx;
   const base = cloverConfig.appBaseUrl || '';
   const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: appTimeZone() }) : '—');
@@ -93,7 +95,7 @@ function Table({ ctx, list, actions, proofs, copyLinks = false }: { copyLinks?: 
           <div style={{ flex: '1 1 150px', minWidth: 0 , overflowWrap: 'anywhere' }}><strong>{d.label}</strong> {d.customerFirstName ?? ''}{d.address && <div className="muted small">{d.address}</div>}<TimingLine lang={lang} d={d} /><div className="muted small">{time(d.createdAt)}{d.source === 'foodhub' && ' · Food Hub'}</div></div>
           <div style={{ flex: '1 1 110px', minWidth: 0 , overflowWrap: 'anywhere' }}><Badge tone={tone}>{pick(lang, fr, en)}</Badge>{d.courierName && <div className="muted small">{pick(lang, 'Livreur : ', 'Courier: ')}{d.courierName}</div>}<div><CloverCell d={d} lang={lang} showTip={tierAtLeast(ctx.tier, 'premium')} /></div>{d.rating ? <div>{'★'.repeat(d.rating)}{d.feedback ? ` — ${d.feedback}` : ''}</div> : null}</div>
           <div className="row no-print" style={{ marginLeft: 'auto', justifyContent: 'flex-end', minWidth: 0, maxWidth: '100%' }}>
-            {copyLinks ? (
+            {isOpenDelivery(d) ? (
               <>
                 {l.courier && <DeliveryLink deliveryId={d.id} audience="courier" href={l.courier} lang={lang} label={d.label} />}
                 {l.track && <DeliveryLink deliveryId={d.id} audience="customer" href={l.track} lang={lang} label={d.label} />}
@@ -128,7 +130,7 @@ async function Start({ ctx }: { ctx: PageCtx }) {
 async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
   const { lang, merchantId } = ctx;
   const list = await listBoard(merchantId!);
-  const open = list.filter((d) => d.status === 'created' || d.status === 'picked_up');
+  const open = list.filter(isOpenDelivery);
   const rated = list.filter((d) => d.rating !== null);
   const q = param(query, 'q'); const status = param(query, 'status');
   const found = open.filter((d) => matches(q, d.label, d.customerFirstName, d.address, d.courierName) && (!status || d.status === status));
@@ -144,7 +146,7 @@ async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
       </div>
       {open.length > 0 && <ListTools lang={lang} path="/app" q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={open.length} choices={[statusChoice(lang, status, ['created', 'picked_up'])]} />}
       <Card title={pick(lang, 'En cours', 'In progress')} icon="truck" right={ctx.can('deliveries.manage') ? <a className="btn" href="/app/new">{pick(lang, 'Nouvelle livraison', 'New delivery')}</a> : undefined}>
-        {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in progress. Create one with “New delivery”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <DeliveryCopyScope><Table ctx={ctx} list={found} actions copyLinks /></DeliveryCopyScope>}
+        {open.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucune livraison en cours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in progress. Create one with “New delivery”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <DeliveryCopyScope><Table ctx={ctx} list={found} actions /></DeliveryCopyScope>}
       </Card>
     </>
   );
@@ -206,7 +208,11 @@ async function History({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; q
     {list.length > 0 && <PrintButton lang={lang} label={pick(lang, 'Imprimer la liste', 'Print the list')} />}
     <Timings lang={lang} list={found} filtered={Boolean(q || status)} />
     <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list">
-      {list.length === 0 ? <Empty icon="truck">{days === 30 ? pick(lang, 'Aucune livraison sur 30 jours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in 30 days. Create one with “New delivery”.') : pick(lang, 'Aucune livraison sur la période. Essayez « 30 jours ».', 'No delivery in the period. Try “30 days”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found.slice(0, SHOWN)} actions proofs={proofs} />}
+      {list.length === 0 ? <Empty icon="truck">{days === 30 ? pick(lang, 'Aucune livraison sur 30 jours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in 30 days. Create one with “New delivery”.') : pick(lang, 'Aucune livraison sur la période. Essayez « 30 jours ».', 'No delivery in the period. Try “30 days”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
+        <DeliveryCopyScope>
+          <Table ctx={ctx} list={found.slice(0, SHOWN)} actions proofs={proofs} />
+        </DeliveryCopyScope>
+      )}
       {found.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${count(lang, found.length)} sont affichées. L’export comptable (forfait VIP) les donne toutes.`, `Showing the ${SHOWN} most recent of ${count(lang, found.length)}. The accounting export (VIP plan) has them all.`)}</p>}
     </Card>
     {days === 30 && <OlderNote lang={lang} />}
