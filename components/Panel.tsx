@@ -183,7 +183,7 @@ async function History({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; q
     <>
     <div className="row no-print" style={{ marginBottom: 16 }}><a className={`btn${days === 1 ? '' : ' ghost'}`} href="/app/deliveries">24 h</a><a className={`btn${days === 7 ? '' : ' ghost'}`} href="/app/deliveries?days=7">7 {pick(lang, 'jours', 'days')}</a><a className={`btn${days === 30 ? '' : ' ghost'}`} href="/app/deliveries?days=30">30 {pick(lang, 'jours', 'days')}</a></div>
     {list.length > 0 && <ListTools lang={lang} path="/app/deliveries" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Numéro, client, adresse ou livreur', 'Number, customer, address or courier')} found={found.length} total={list.length} choices={[statusChoice(lang, status, ['created', 'picked_up', 'delivered', 'cancelled'])]} />}
-    {list.length > 0 && <PrintButton label={pick(lang, 'Imprimer la liste', 'Print the list')} />}
+    {list.length > 0 && <PrintButton lang={lang} label={pick(lang, 'Imprimer la liste', 'Print the list')} />}
     <Timings lang={lang} list={list} />
     <Card title={days === 1 ? pick(lang, 'Dernières 24 heures', 'Last 24 hours') : pick(lang, `${days} derniers jours`, `Last ${days} days`)} icon="list">
       {list.length === 0 ? <Empty icon="truck">{days === 30 ? pick(lang, 'Aucune livraison sur 30 jours. Créez-en une avec « Nouvelle livraison ».', 'No delivery in 30 days. Create one with “New delivery”.') : pick(lang, 'Aucune livraison sur la période. Essayez « 30 jours ».', 'No delivery in the period. Try “30 days”.')}</Empty> : found.length === 0 ? <Empty icon="truck">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : <Table ctx={ctx} list={found.slice(0, SHOWN)} actions proofs={proofs} />}
@@ -257,7 +257,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
           <Stat label={pick(lang, 'Avec pourboire', 'With a tip')} value={count(lang, r.tippedDeliveries)} note={r.deliveries ? `${Math.round((r.tippedDeliveries / r.deliveries) * 100)} %` : undefined} />
         </div>
       </div>
-      {r.deliveries > 0 && <PrintButton label={pick(lang, 'Imprimer le relevé des pourboires', 'Print the tip statement')} />}
+      {r.deliveries > 0 && <PrintButton lang={lang} label={pick(lang, 'Imprimer le relevé des pourboires', 'Print the tip statement')} />}
       {r.deliveries > 0 && <ListTools lang={lang} path="/app/tips" keep={days === 1 ? {} : { days: String(days) }} q={q} placeholder={pick(lang, 'Livreur ou numéro', 'Courier or number')} found={tipped.length} total={r.rows.length} />}
       <Card title={pick(lang, 'Par livreur', 'Per courier')} icon="users" sub={pick(lang, 'Le prénom que le livreur a donné sur son lien : deux livreurs au même prénom sont additionnés. Les pourboires viennent des paiements de la commande dans Clover.', 'The first name the courier gave on their link: two couriers with the same first name are added together. Tips come from the order’s payments in Clover.')}>
         {r.byCourier.length === 0 ? <Empty icon="money">{pick(lang, 'Aucune livraison livrée sur la période. Les pourboires apparaissent après la remise.', 'No delivered delivery in the period. Tips show after the handoff.')}</Empty> : couriers.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
