@@ -245,6 +245,18 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
   const q = param(query, 'q');
   const couriers = r.byCourier.filter((c) => matches(q, c.name ?? pick(lang, 'Sans nom', 'No name')));
   const tipped = r.rows.filter((d) => matches(q, d.label, d.courierName));
+  const handoffFormat = new Intl.DateTimeFormat(lang === 'en' ? 'en-CA' : 'fr-CA', {
+    timeZone: appTimeZone(),
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset',
+  });
+  const handoffTime = (value: (typeof tipped)[number]['deliveredAt']) => {
+    const date = value == null ? null : new Date(value);
+    if (!date || !Number.isFinite(date.getTime())) {
+      return pick(lang, 'Heure de remise indisponible', 'Handoff time unavailable');
+    }
+    return <time dateTime={date.toISOString()}>{handoffFormat.format(date)}</time>;
+  };
   return (
     <>
       <div className="row no-print" style={{ marginBottom: 16 }}>
@@ -288,7 +300,7 @@ async function Tips({ ctx, days, query }: { ctx: PageCtx; days: 1 | 7 | 30; quer
       <Card title={pick(lang, 'Par livraison', 'Per delivery')} icon="list">
         {r.rows.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun pourboire lu dans Clover sur la période. Seules les livraisons liées à un ID de commande Clover en ont.', 'No tip read from Clover in the period. Only deliveries linked to a Clover order ID have one.')}</Empty> : tipped.length === 0 ? <Empty icon="money">{pick(lang, 'Aucun résultat.', 'No result.')}</Empty> : (
           <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Livraison', 'Delivery')}</th><th className="right">{pick(lang, 'Commande', 'Order')}</th><th className="right">{pick(lang, 'Pourboire', 'Tip')}</th></tr></thead>
-            <tbody>{tipped.slice(0, SHOWN).map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{d.deliveredAt ? new Date(d.deliveredAt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: appTimeZone() }) : '—'}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
+            <tbody>{tipped.slice(0, SHOWN).map((d) => <tr key={d.id}><td style={{ overflowWrap: 'anywhere' }}>{d.label}<div className="muted small">{d.courierName ? `${d.courierName} · ` : ''}{handoffTime(d.deliveredAt)}</div></td><td className="right nowrap">{d.clover?.totalCents != null ? money(d.clover.totalCents, lang) : '—'}</td><td className="right nowrap">{money(d.clover?.tipCents ?? 0, lang)}</td></tr>)}</tbody></table></div>
         )}
         {tipped.length > SHOWN && <p className="muted small">{pick(lang, `Les ${SHOWN} plus récentes sur ${count(lang, tipped.length)} sont affichées ; les totaux les comptent toutes.`, `Showing the ${SHOWN} most recent of ${count(lang, tipped.length)}; the totals count them all.`)}</p>}
       </Card>

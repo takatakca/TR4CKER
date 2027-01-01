@@ -3,7 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
-- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-releve-horodatage-20270101 (sur #82) → PR brouillon | active | relevé des pourboires FR/EN, année et décalage UTC à la remise | appel existant à appTimeZone, aucun fichier core/kit lu ou modifié, aucun contact core export/webhooks, tests à Taktak
+- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-releve-horodatage-20270101 (sur #82) → PR brouillon | code écrit, HOLD | relevé des pourboires FR/EN, année et décalage UTC à la remise | appel existant à appTimeZone, aucun fichier core/kit lu ou modifié, aucun contact core export/webhooks, tests à Taktak
 - 2027-01-01 | PERSO (Claude cloud) | claude/dispatch-refus-garde-20270101 (sur #81) → PR brouillon | code écrit ; tests à Taktak | /dispatch : un refus reste affiché jusqu'à l'action suivante ; la relecture ne l'efface plus
 - 2027-01-01 | PERSO (Claude cloud) | claude/tr4cker-apres-codex-20270101 (sur #80) → PR brouillon | code écrit ; tests à Taktak | tableau de bord : total des pourboires dit partiel quand une commande n'est pas lue ; création : les deux liens ne débordent plus à 320 px
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-periode-filtres-historique-20270101 (sur #79) → PR brouillon | code écrit, HOLD | historique FR/EN, garder les filtres appliqués au changement de période | imports du core inchangés, aucun fichier core/kit lu ou modifié, aucun contact core export/webhooks, tests à Taktak
