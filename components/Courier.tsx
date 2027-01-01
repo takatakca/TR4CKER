@@ -50,7 +50,21 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     const j = res ? await res.json().catch(() => ({})) : {};
     if (tap) { sending.current = false; setBusy(false); }
     if (res?.ok && action === 'position') setSentAt(Date.now());
-    if (res?.ok && action === 'arriving') setWarned(true);
+    if (res?.ok && action === 'arriving') {
+      // Acknowledging arrival is not a handoff. Leave the current input alone,
+      // including digits entered while waiting, and never reopen a finished trip.
+      if (j?.ok === true && j.status === 'picked_up') {
+        setWarned(true);
+        setMsg('');
+      } else {
+        setMsg(t(
+          'Avis d’arrivée non confirmé. Réessayez.',
+          'Arrival notice not confirmed. Try again.',
+          'No se confirmó el aviso de llegada. Inténtelo de nuevo.'
+        ));
+      }
+      return;
+    }
     if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); if (action !== 'position') setPin(''); } else setMsg(res ? apiError(lang, j.error) : t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
   }
   // The button that changed the status disappears: move the focus to the new status instead of losing it.
@@ -101,7 +115,12 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
       )}
       {status === 'picked_up' && !denied && <TripStatus lang={lang} sentAt={sentAt} />}
       {status === 'picked_up' && (warned
-        ? <p className="banner banner-info" role="status">{t('Le client voit que vous arrivez.', 'The customer sees you are arriving.', 'El cliente ve que usted está llegando.')}</p>
+        ? <p className="banner banner-info" role="status">{t('Avis d’arrivée enregistré.', 'Arrival notice recorded.', 'Aviso de llegada registrado.')}
+            {requiresPin && <> {t(
+              'Vérifiez le code du client avant de confirmer la remise.',
+              'Check the customer’s code before confirming delivery.',
+              'Revise el código del cliente antes de confirmar la entrega.'
+            )}</>}</p>
         : <p><button type="button" className="ghost" style={big} disabled={busy} onClick={() => void send('arriving')}>{t('J’arrive dans quelques minutes', 'I am a few minutes away', 'Llego en unos minutos')}</button></p>)}
       {status === 'picked_up' && (
         <form onSubmit={(e) => { e.preventDefault(); if (strokeActive.current || photoPending.current || (requiresPin && pin.length !== 6)) return; void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
