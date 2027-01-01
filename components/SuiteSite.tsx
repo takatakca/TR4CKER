@@ -19,7 +19,8 @@ export async function SuiteSite({ merchantId, lang }: { merchantId: string; lang
         <ApiForm action="/api/deliveries/suite-status" method="PUT" lang={lang} fields={[{ name: 'on', label: pick(lang, 'Envoi à la suite TAKATAK', 'Sending to the TAKATAK suite'), type: 'select', defaultValue: on ? 'yes' : 'no', options: [{ value: 'no', label: pick(lang, 'Désactivé', 'Off') }, { value: 'yes', label: pick(lang, 'Activé', 'On') }] }]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Réglage enregistré.', 'Setting saved.')} />
       </Card>
       <Card title={pick(lang, '10 derniers envois', 'Last 10 sends')} icon="list">
-        {log.length === 0 ? <Empty icon="list">{pick(lang, 'Aucun envoi pour l’instant.', 'Nothing sent yet.')}</Empty> : log.map((l) => (
+        {/* Sends can finish out of order: newest first by the time of the change. */}
+        {log.length === 0 ? <Empty icon="list">{pick(lang, 'Aucun envoi pour l’instant.', 'Nothing sent yet.')}</Empty> : [...log].sort((a, b) => b.at.localeCompare(a.at)).map((l) => (
           <div key={`${l.orderRef}:${l.status}:${l.at}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', padding: '8px 0' }}>
             <div style={{ overflowWrap: 'anywhere' }}>{l.orderRef} · {pick(lang, STATUS[l.status][0], STATUS[l.status][1])}<div className="muted small">{new Date(l.at).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: process.env.APP_TIMEZONE || 'America/Toronto' })}</div></div>
             <Badge tone={l.sent ? 'ok' : 'warn'}>{l.sent ? pick(lang, 'Reçu par Food Hub', 'Received by Food Hub') : pick(lang, 'Pas reçu', 'Not received')}</Badge>
