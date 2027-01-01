@@ -6,7 +6,7 @@ import { span } from './Timings';
 import { Badge, Card, Empty, Stat } from './ui';
 import { money, pick, type Lang } from '@/lib/core/i18n';
 import { appTimeZone } from '@/lib/core/time';
-import { listBoard, listDeliveries } from '@/lib/domain/deliveries';
+import { listBoard, listDeliveries, unreadOrders } from '@/lib/domain/deliveries';
 import { events, type Kind } from '@/lib/domain/events';
 import { median, timing } from '@/lib/domain/timings';
 
@@ -20,6 +20,7 @@ export async function Dashboard({ merchantId, lang, days, premium }: { merchantI
   const times = list.map(timing);
   const done = list.filter((d) => d.status === 'delivered');
   const tips = done.reduce((t, d) => t + (d.clover?.tipCents ?? 0), 0);
+  const unread = unreadOrders(done);
   const rated = list.filter((d) => d.rating !== null);
   const average = rated.length ? rated.reduce((t, d) => t + d.rating!, 0) / rated.length : null;
   const last = events(list, Date.now() - days * 86400_000).slice(0, 8);
@@ -60,6 +61,14 @@ export async function Dashboard({ merchantId, lang, days, premium }: { merchantI
             <Stat label={pick(lang, 'Avis reçus', 'Reviews received')} value={count(lang, rated.length)} />
             <Stat label={pick(lang, 'Avis de 1 à 3', 'Reviews of 1 to 3')} value={count(lang, rated.filter((d) => d.rating! <= 3).length)} />
           </div>
+          {unread > 0 && (
+            <p role="alert" className="banner banner-warn">
+              <strong>{pick(lang, 'Total partiel.', 'Partial total.')}</strong>{' '}
+              {unread === 1
+                ? pick(lang, 'Une commande Clover n’a pas été lue. Son pourboire est exclu du total.', 'One Clover order could not be read. Its tip is excluded from the total.')
+                : pick(lang, `${count(lang, unread)} commandes Clover n’ont pas été lues. Leurs pourboires sont exclus du total.`, `${count(lang, unread)} Clover orders could not be read. Their tips are excluded from the total.`)}
+            </p>
+          )}
           <div className="row">{more(`/app/tips${q}`, 'Voir les pourboires', 'See the tips')}{more('/app/reviews', 'Voir les avis', 'See the reviews')}</div>
         </Card>
       )}

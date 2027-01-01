@@ -291,6 +291,9 @@ export interface TipsReport { unread: number;
 }
 
 /** Tips taken in Clover on the orders of the period's delivered deliveries, per courier and per delivery (Premium). */
+/** Delivered, linked to a Clover order that was never read: its tip is missing from every total shown. */
+export const unreadOrders = (done: Array<{ orderRef?: string | null; clover?: unknown }>) => done.filter((d) => isCloverId(d.orderRef) && !d.clover).length;
+
 export async function tipsReport(mid: string, days: number): Promise<TipsReport> {
   const done = (await listDeliveries(mid, days * 24)).filter((d) => d.status === 'delivered');
   const by = new Map<string, { name: string | null; tipsCents: number; tipped: number; deliveries: number }>();
@@ -306,7 +309,7 @@ export async function tipsReport(mid: string, days: number): Promise<TipsReport>
   const rows = done.filter((d) => (d.clover?.tipCents ?? 0) > 0);
   return {
     // Linked to a Clover order that was never read: their tips are not in the totals, and the screen says so.
-    unread: done.filter((d) => isCloverId(d.orderRef) && !d.clover).length,
+    unread: unreadOrders(done),
     days, deliveries: done.length, tippedDeliveries: rows.length,
     totalCents: rows.reduce((t, d) => t + (d.clover?.tipCents ?? 0), 0),
     byCourier: [...by.values()].sort((a, b) => b.tipsCents - a.tipsCents || b.deliveries - a.deliveries),

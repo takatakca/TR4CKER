@@ -154,6 +154,8 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
   const { lang } = ctx;
   return (
     <Card title={pick(lang, 'Nouvelle livraison', 'New delivery')} icon="plus" sub={pick(lang, 'Envoyez le premier lien au livreur, le second au client. Aucun téléphone n’est gardé.', 'Send the first link to the courier, the second to the customer. No phone number is kept.')}>
+      {/* The two links given after creation are long and have no space: without this they widen a narrow phone. */}
+      <div style={{ overflowWrap: 'anywhere' }}>
       <CutNotice lang={lang} rules={{ label: { max: 40 }, orderRef: { max: 40 }, customerFirstName: { max: 30 }, address: { max: 200 } }}><ApiForm action="/api/deliveries" lang={lang} extra={{ forMerchant: screenStamp(ctx.session), once: crypto.randomUUID() }} fields={[
         { name: 'label', label: pick(lang, 'Numéro de commande', 'Order number'), required: true },
         { name: 'orderRef', label: pick(lang, 'ID commande Clover (facultatif : état de paiement, montant et pourboire lus dans Clover)', 'Clover order ID (optional: payment state, amount and tip read from Clover)') },
@@ -161,6 +163,7 @@ function NewDelivery({ ctx }: { ctx: PageCtx }) {
         { name: 'address', label: pick(lang, 'Adresse', 'Address') },
       ]} submit={pick(lang, 'Créer les liens', 'Create the links')}
         result={pick(lang, '{twin?Attention : une autre livraison des dernières 24 h porte ce numéro.\n|}{unread?Attention : commande non lue dans Clover (ID à vérifier, ou Clover ne répond pas) : paiement et pourboire manquent pour l’instant.\n|}Livreur : {delivery.links.courier}\nClient : {delivery.links.track}', '{twin?Warning: another delivery of the last 24 h has this number.\n|}{unread?Warning: order not read from Clover (check the ID, or Clover is not answering): payment and tip are missing for now.\n|}Courier: {delivery.links.courier}\nCustomer: {delivery.links.track}')} /></CutNotice>
+      </div>
     </Card>
   );
 }
