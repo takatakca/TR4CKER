@@ -98,7 +98,7 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
   return (
     <main style={{ maxWidth: 820, margin: '0 auto', padding: 20, overflowWrap: 'anywhere' }}>
       <h1>{t('Répartition', 'Dispatch')}</h1>
-      {error && <p className="banner banner-warn" role="alert">{error}{key && readAt ? t(` Affiché tel que lu à ${readAt}.`, ` Shown as read at ${readAt}.`) : ''}</p>}
+      {!key && error && <p className="banner banner-warn" role="alert">{error}</p>}
       {!key ? (
         <form onSubmit={connect} className="api-form">
           <p className="muted">{t('Collez la clé créée dans Compte → Appareils (type « Poste de répartition »).', 'Paste the key made in Account → Devices (kind “Dispatch station”).')}</p>
@@ -110,8 +110,14 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
             <h2 style={{ marginTop: 0 }}>{t('Nouvelle livraison', 'New delivery')}</h2>
             <div className="row">{field('label', t('Numéro de commande', 'Order number'), true)}{field('customerFirstName', t('Prénom du client', 'Customer first name'))}{field('address', t('Adresse', 'Address'))}<button type="submit" disabled={busy}>{busy ? '…' : t('Créer', 'Create')}</button></div>
           </form>
-          {said && <p className="banner banner-info" role="status">{said}</p>}
-          {shown && <p className="card" style={{ padding: 12, userSelect: 'all' }}>{shown}</p>}
+          {/* The buttons are on the cards, far down a long list: what they answer stays on screen. */}
+          {(error || said || shown) && (
+            <div style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--navy, #050c1e)', paddingBlock: 4 }}>
+              {error && <p className="banner banner-warn" style={{ margin: 0 }} role="alert">{error}{key && readAt ? t(` Affiché tel que lu à ${readAt}.`, ` Shown as read at ${readAt}.`) : ''}</p>}
+              {said && <p className="banner banner-info" role="status" style={{ margin: 0 }}>{said}</p>}
+              {shown && <p className="card" style={{ padding: 12, margin: '4px 0 0', userSelect: 'all' }}>{shown}</p>}
+            </div>
+          )}
           <h2>{t('En cours', 'In progress')} ({count(lang, open.length)})</h2>
           <p className="muted small">{t(`Livrées depuis 24 h : ${count(lang, delivered)}. Lu à ${readAt || '…'}, relu toutes les 20 secondes.`, `Delivered in the last 24 h: ${count(lang, delivered)}. Read at ${readAt || '…'}, read again every 20 seconds.`)}</p>
           {list === null ? <p className="muted">{t('Chargement…', 'Loading…')}</p> : open.length === 0 ? <p className="muted">{t('Aucune livraison en cours.', 'No delivery in progress.')}</p> : open.map((d) => (
