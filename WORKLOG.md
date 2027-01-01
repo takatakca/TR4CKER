@@ -16,6 +16,7 @@ Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 - 2027-01-01 | PERSO (Claude cloud) | claude/compteurs-lisibles-20270101 → PR brouillon | code écrit ; tests à Taktak | compteurs avec séparateur de milliers (FR/EN)
 - 2027-01-01 | PERSO (Claude cloud) | claude/message-visible-20270101 → PR brouillon | code écrit ; tests à Taktak | répartition : la réponse d'un bouton de carte reste à l'écran (copie, annulation) ; aucun plafond
 - 2027-01-01 | PERSO (Claude cloud) | claude/rien-coupe-en-silence-20270101 → PR brouillon | code écrit ; tests à Taktak | un champ trop long annonce ce qui sera gardé avant l'envoi
+- 2027-01-01 | PERSO (Claude cloud) | claude/bornes-annoncees-20270101 → PR brouillon | code écrit ; tests à Taktak | liens d'avis et de pourboire refusables annoncés avant l'envoi
 - 2026-12-31 | PERSO (Claude cloud) | claude/tableau-de-bord-20261231 (sur #49, sans #29) → PR brouillon | code écrit ; tests à Taktak | tableau de bord interne (24 h, 7 et 30 jours) | V1 TAKATAK et site : contrat d’API à fournir
 - 2026-12-31 | PERSO (Claude cloud) | claude/popup-pourboire-20261231 (sur #48, sans #29) → PR brouillon | code écrit ; tests à Taktak | fenêtre de pourboire après l’arrivée ; relevé des pourboires imprimable | Taktak : vrai lien Clover
 - 2026-12-31 | PERSO (Claude cloud) | claude/avis-approche-20261231 (sur #47, sans #29) → PR brouillon | code écrit ; tests à Taktak | avis « votre livreur arrive » sur la page client, déclenché par le livreur | Taktak : essai ; automatique : géocodage à choisir
