@@ -98,7 +98,7 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
   return (
     <main style={{ maxWidth: 820, margin: '0 auto', padding: 20, overflowWrap: 'anywhere' }}>
       <h1>{t('Répartition', 'Dispatch')}</h1>
-      {error && <p className="banner banner-warn" role="alert">{error}{key && readAt ? t(` Affiché tel que lu à ${readAt}.`, ` Shown as read at ${readAt}.`) : ''}</p>}
+      {!key && error && <p className="banner banner-warn" role="alert">{error}</p>}
       {!key ? (
         <form onSubmit={connect} className="api-form">
           <p className="muted">{t('Collez la clé créée dans Compte → Appareils (type « Poste de répartition »).', 'Paste the key made in Account → Devices (kind “Dispatch station”).')}</p>
@@ -111,8 +111,9 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
             <div className="row">{field('label', t('Numéro de commande', 'Order number'), true)}{field('customerFirstName', t('Prénom du client', 'Customer first name'))}{field('address', t('Adresse', 'Address'))}<button type="submit" disabled={busy}>{busy ? '…' : t('Créer', 'Create')}</button></div>
           </form>
           {/* The buttons are on the cards, far down a long list: what they answer stays on screen. */}
-          {(said || shown) && (
+          {(error || said || shown) && (
             <div style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--navy, #050c1e)', paddingBlock: 4 }}>
+              {error && <p className="banner banner-warn" style={{ margin: 0 }} role="alert">{error}{key && readAt ? t(` Affiché tel que lu à ${readAt}.`, ` Shown as read at ${readAt}.`) : ''}</p>}
               {said && <p className="banner banner-info" role="status" style={{ margin: 0 }}>{said}</p>}
               {shown && <p className="card" style={{ padding: 12, margin: '4px 0 0', userSelect: 'all' }}>{shown}</p>}
             </div>
