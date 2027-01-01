@@ -3,7 +3,7 @@
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.
 Format: `YYYY-MM-DD | agent | branch → PR | status | what | next step`
 
-- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-periode-vers-journal-20270101 (sur #73) → PR brouillon | active | navigation FR/EN du tableau de bord vers le journal en 24 h ou 7 jours, historique distinct à 30 jours | références core i18n/time existantes, aucun fichier partagé lu ou modifié, aucun contact core export/webhooks, tests à Taktak
+- 2027-01-01 | Codex, relais Taktak | codex/tr4cker-periode-vers-journal-20270101 (sur #73) → PR brouillon | code écrit, HOLD | navigation FR/EN du tableau de bord vers le journal en 24 h ou 7 jours, historique distinct à 30 jours | références core i18n/time existantes, aucun fichier partagé lu ou modifié, aucun contact core export/webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-lecture-tableau-20270101 (sur #72) → PR brouillon | code écrit, HOLD | tableau de bord FR/EN, pause, reprise et actualisation à la demande | références core i18n/time existantes, aucun fichier partagé lu ou modifié, aucun contact export/webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-journal-minuit-20270101 (sur #71) → PR brouillon | code écrit, HOLD | journées et heures locales du journal FR/EN | core i18n/time déjà référencé, aucun fichier partagé lu ou modifié, hors export et webhooks, tests à Taktak
 - 2027-01-01 | Codex, relais Taktak | codex/tr4cker-code-trop-long-20270101 (sur #70) → PR brouillon | code écrit, HOLD | bloquer la remise si la saisie dépasse six chiffres, aide FR/EN/ES | aucun contact core/kit, export ou webhooks, tests à Taktak
