@@ -46,7 +46,8 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
       if (Date.now() - last.current < 20_000) return;
       last.current = Date.now();
       void send('position', { lat: p.coords.latitude, lng: p.coords.longitude });
-    }, () => setMsg(t('Position non partagée : le client ne voit pas le trajet.', 'Location not shared: the customer cannot see the trip.', 'Ubicación no compartida: el cliente no ve el trayecto.')), { enableHighAccuracy: true, maximumAge: 15_000 });
+    // Only a refusal is said here: a passing timeout would contradict the line above, which reports any silence.
+    }, (err) => err.code === err.PERMISSION_DENIED && setMsg(t('Position non partagée : le client ne voit pas le trajet.', 'Location not shared: the customer cannot see the trip.', 'Ubicación no compartida: el cliente no ve el trayecto.')), { enableHighAccuracy: true, maximumAge: 15_000 });
     return () => navigator.geolocation.clearWatch(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
