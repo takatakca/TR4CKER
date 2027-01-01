@@ -19,6 +19,9 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
   const [key, setKey] = useState('');
   const [list, setList] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
+  // What the reading says (network, server) is set and cleared by each reading. A refused action is kept apart: the
+  // next reading, at most 20 seconds later, must not take it away while the card it was about has gone.
+  const [lost, setLost] = useState('');
   const [said, setSaid] = useState('');
   const [readAt, setReadAt] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,14 +40,14 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
     return { res, j };
   }, []);
 
-  const forget = useCallback(() => { write(''); setKey(''); setList(null); setSaid(''); setReadAt(''); setShown(''); }, []);
+  const forget = useCallback(() => { write(''); setKey(''); setList(null); setSaid(''); setReadAt(''); setShown(''); setLost(''); }, []);
 
   const load = useCallback(async (k: string) => {
     const { res, j } = await call(k, '/api/deliveries');
     if (current.current !== k) return;
     if (res?.status === 401) { forget(); return setError(t('Clé inconnue ou révoquée.', 'Unknown or revoked key.')); }
-    if (!res?.ok) return setError(offline());
-    setError(''); setList(j.deliveries ?? []); setReadAt(clock());
+    if (!res?.ok) return setLost(offline());
+    setLost(''); setList(j.deliveries ?? []); setReadAt(clock());
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [call, forget, lang]);
 
@@ -67,7 +70,7 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
     e.preventDefault();
     if (busy) return;
     const form = e.currentTarget; const fd = new FormData(form);
-    setBusy(true); setSaid('');
+    setBusy(true); setSaid(''); setError('');
     attempt.current ||= crypto.randomUUID();
     const { res, j } = await call(key, '/api/deliveries', { method: 'POST', body: JSON.stringify({ once: attempt.current, ...Object.fromEntries(['label', 'customerFirstName', 'address'].map((n) => [n, String(fd.get(n) ?? '').trim()])) }) });
     setBusy(false);
@@ -78,16 +81,16 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
 
   async function cancel(d: Item) {
     if (busy || !window.confirm(t(`Annuler la livraison ${d.label} ? Les liens cesseront de fonctionner.`, `Cancel delivery ${d.label}? The links will stop working.`))) return;
-    setBusy(true); setSaid('');
+    setBusy(true); setSaid(''); setError('');
     const { res, j } = await call(key, `/api/deliveries?id=${encodeURIComponent(d.id)}`, { method: 'DELETE' });
     setBusy(false);
     if (res?.ok) { setSaid(t(`Livraison ${d.label} annulée.`, `Delivery ${d.label} cancelled.`)); return void load(key); }
-    // Read again first: a successful reading clears the error line, which would take the refusal with it.
     await load(key);
     setError(j.error ?? offline());
   }
 
   async function copy(url: string, what: string) {
+    setError('');
     try { await navigator.clipboard.writeText(url); setShown(''); setSaid(t(`${what} copié.`, `${what} copied.`)); }
     catch { setShown(url); setSaid(t('Copie impossible : sélectionnez le lien affiché.', 'Could not copy: select the link shown.')); }
   }
@@ -112,9 +115,10 @@ export function DispatchBoard({ lang }: { lang: 'fr' | 'en' }) {
             <div className="row">{field('label', t('Numéro de commande', 'Order number'), true)}{field('customerFirstName', t('Prénom du client', 'Customer first name'))}{field('address', t('Adresse', 'Address'))}<button type="submit" disabled={busy}>{busy ? '…' : t('Créer', 'Create')}</button></div>
           </form></CutNotice>
           {/* The buttons are on the cards, far down a long list: what they answer stays on screen. */}
-          {(error || said || shown) && (
+          {(lost || error || said || shown) && (
             <div style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--navy, #050c1e)', paddingBlock: 4 }}>
-              {error && <p className="banner banner-warn" style={{ margin: 0 }} role="alert">{error}{key && readAt ? t(` Affiché tel que lu à ${readAt}.`, ` Shown as read at ${readAt}.`) : ''}</p>}
+              {error && <p className="banner banner-warn" style={{ margin: 0 }} role="alert">{error}</p>}
+              {lost && <p className="banner banner-warn" style={{ margin: 0 }} role="alert">{lost}{key && readAt ? t(` Affiché tel que lu à ${readAt}.`, ` Shown as read at ${readAt}.`) : ''}</p>}
               {said && <p className="banner banner-info" role="status" style={{ margin: 0 }}>{said}</p>}
               {shown && <p className="card" style={{ padding: 12, margin: '4px 0 0', userSelect: 'all' }}>{shown}</p>}
             </div>
