@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { Feedback } from '@/components/Feedback';
 import { PublicFrame } from '@/components/PublicFrame';
-import { getMerchant } from '@/lib/clover/oauth';
-import { byToken, recipientPinForCustomer } from '@/lib/domain/deliveries';
+import { getMerchant, merchantTier } from '@/lib/clover/oauth';
+import { byToken, getSettings, recipientPinForCustomer } from '@/lib/domain/deliveries';
+import { tierAtLeast } from '@/lib/app';
 import { locale, safeBack, tr } from '@/lib/domain/public-i18n';
 import { paymentLine, publicPageLang } from '@/lib/domain/public-page';
 
@@ -33,6 +34,8 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
   }
   const d = f.d;
   const handoffPin = await recipientPinForCustomer(token);
+  // Only once delivered, and only while the plan that includes it is active.
+  const tipUrl = d.status === 'delivered' && tierAtLeast(merchantTier(await getMerchant(f.merchantId)), 'premium') ? (await getSettings(f.merchantId)).tipUrl : null;
   const steps: Array<[boolean, string]> = [
     [true, tr(lang, 'Commande reçue', 'Order received', 'Pedido recibido')],
     [d.status === 'picked_up' || d.status === 'delivered', tr(lang, 'En route', 'On the way', 'En camino')],
@@ -58,6 +61,13 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
       )}
       {d.status === 'picked_up' && d.lastPos && (
         <p>{tr(lang, 'Position du livreur', 'Courier position', 'Ubicación del repartidor')} ({ago} min) · <a href={`https://www.openstreetmap.org/?mlat=${d.lastPos.lat}&mlon=${d.lastPos.lng}#map=16/${d.lastPos.lat}/${d.lastPos.lng}`} target="_blank" rel="noreferrer">{tr(lang, 'Voir sur la carte', 'See on the map', 'Ver en el mapa')}</a></p>
+      )}
+      {tipUrl && (
+        <section className="card" aria-label={tr(lang, 'Pourboire', 'Tip', 'Propina')} style={{ marginBottom: 12 }}>
+          <p>{tr(lang, 'Vous voulez laisser un pourboire ?', 'Would you like to leave a tip?', '¿Desea dejar una propina?')}</p>
+          <p><a className="btn" href={tipUrl} target="_blank" rel="noopener noreferrer">{tr(lang, 'Laisser un pourboire', 'Leave a tip', 'Dejar propina')}</a></p>
+          <p className="muted small">{tr(lang, 'Le paiement se fait sur la page Clover du restaurant.', 'You pay on the restaurant’s Clover page.', 'El pago se hace en la página Clover del restaurante.')}</p>
+        </section>
       )}
       {d.status === 'delivered' && (d.rating === null ? <Feedback token={token} lang={lang} /> : <p className="muted">{tr(lang, 'Merci pour votre avis !', 'Thank you for your review!', '¡Gracias por su opinión!')}</p>)}
     </PublicFrame>
