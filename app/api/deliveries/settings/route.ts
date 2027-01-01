@@ -1,3 +1,4 @@
+import { spoken } from '@/lib/domain/spoken';
 import { staleScreen } from '@/lib/domain/same-business';
 import { langOf, say } from '@/lib/domain/errors';
 import { isCtx, requireMerchant } from '@/lib/core/guard';
@@ -17,4 +18,4 @@ export async function PUT(req: Request) {
   const r = b.which === 'tip' || b.tipUrl !== undefined ? await saveTipLink(c.merchantId, b.tipUrl ? String(b.tipUrl).trim() : null)
     : await saveSettings(c.merchantId, b.googleReviewUrl ? String(b.googleReviewUrl) : null);
   return r.ok ? ok() : fail(say(langOf(req), r.error ?? 'Not saved'));
-}
+});

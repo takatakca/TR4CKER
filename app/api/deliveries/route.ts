@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 // Link secrets and the recipient PIN (hash, salt, sealed copy) never leave the server: see publicView.
 const view = publicView;
 
-export async function GET(req: Request) {
+export const GET = spoken(async (req: Request) => {
   const c = await requireMerchantOrDevice(req);
   if (!isCtx(c)) return c;
   const base = cloverConfig.appBaseUrl || new URL(req.url).origin;
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
 
 // { label, orderRef?, customerFirstName?, address? } → courier link + customer tracking link (deliveries.manage;
 // a signed-in person or a dispatch station's device key).
-export async function POST(req: Request) {
+export const POST = spoken(async (req: Request) => {
   const c = await requireMerchantOrDevice(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
   const b = await readJson(req);
@@ -31,12 +31,12 @@ export async function POST(req: Request) {
   return ok({ delivery: view(r.delivery, base), unread: !!r.delivery.orderRef && !r.delivery.clover,
     // Allowed, but said: two deliveries under one number are easy to mix up.
     twin: (await listDeliveries(c.merchantId)).some((d) => d.id !== r.delivery.id && d.label === r.delivery.label && d.status !== 'cancelled') });
-}
+});
 
-export async function DELETE(req: Request) {
+export const DELETE = spoken(async (req: Request) => {
   const c = await requireMerchantOrDevice(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
   const stale = staleScreen(req, req.headers.get('x-screen'), c.merchantId);
   if (stale) return stale;
   return (await cancelDelivery(c.merchantId, new URL(req.url).searchParams.get('id') ?? '')) ? ok() : fail(say(langOf(req), 'Not found or already delivered'), 404);
-}
+});

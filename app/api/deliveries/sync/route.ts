@@ -1,3 +1,4 @@
+import { spoken } from '@/lib/domain/spoken';
 import { staleScreen } from '@/lib/domain/same-business';
 import { isCtx, requireMerchant } from '@/lib/core/guard';
 import { fail, ok, readJson } from '@/lib/core/http';
@@ -18,7 +19,7 @@ const PAUSE_MS = 30_000;
 const resting = new Map<string, number>();
 
 // Read again from Clover the linked orders that were never read, or not paid yet (last 30 days). Clover is only read.
-export async function POST(req: Request) {
+export const POST = spoken(async (req: Request) => {
   const c = await requireMerchant(req, 'base', { action: 'deliveries.manage' });
   if (!isCtx(c)) return c;
   const other = staleScreen(req, ((await readJson(req)) as { forMerchant?: unknown } | null)?.forMerchant, c.merchantId);
@@ -37,4 +38,4 @@ export async function POST(req: Request) {
   });
   if (failed > 0) resting.set(c.merchantId, Date.now() + PAUSE_MS);
   return ok({ read, failed, refused: failed > 0, left: Math.max(0, due.length - read) });
-}
+});
