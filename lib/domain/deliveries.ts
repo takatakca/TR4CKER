@@ -5,6 +5,7 @@
 // Clover order (2026-12-07): a delivery linked to a Clover order ID shows the order's payment state, total and tip, read
 // live from the merchant's Clover on creation, on Orders/Payments webhooks and when the courier marks it delivered.
 // The courier may give a first name on their link, so tips can be added up per courier (Premium).
+import { announce } from './suite-status';
 import crypto from 'node:crypto';
 import type { CloverEvent } from '../hooks';
 import { hmacHex, openSecret, randomToken, safeEqual, sealSecret } from '../core/crypto';
@@ -87,6 +88,7 @@ export async function createDelivery(mid: string, input: { label?: unknown; orde
     await getStore().setKv(orderKey(mid, d.orderRef), { deliveryId: id });
     out = (await syncDeliveryOrder(mid, id).catch(() => null)) ?? d;
   }
+  void announce(mid, d, 'created').catch(() => undefined);
   return { ok: true, delivery: out, courierToken: `${id}.${c}`, trackToken: `${id}.${t}` };
 }
 
@@ -161,6 +163,7 @@ async function courierStep(token: string, action: 'picked_up' | 'delivered' | 'p
     d.recipientPinHash = ''; d.recipientPinSalt = ''; d.recipientPinSealed = ''; d.recipientPinFailedAttempts = 0; d.recipientPinLockedUntil = null;
   }
   await save(f.merchantId, d);
+  if (action !== 'position' && d.status !== f.d.status) void announce(f.merchantId, d, d.status as 'picked_up' | 'delivered').catch(() => undefined);
   // The customer may have added a tip in Clover at the door: read the order again, without making the courier wait.
   if (d.status === 'delivered' && isCloverId(d.orderRef)) void syncDeliveryOrder(f.merchantId, d.id).catch(() => null);
   return { ok: true, status: d.status };
@@ -174,6 +177,7 @@ async function cancelStep(mid: string, id: string): Promise<boolean> {
   const doc = await getStore().get<Delivery>(DELIVERIES, id);
   if (!doc || doc.merchantId !== mid || doc.data.status === 'delivered') return false;
   await save(mid, { ...doc.data, status: 'cancelled', lastPos: null, recipientPinHash: '', recipientPinSalt: '', recipientPinSealed: '', recipientPinFailedAttempts: 0, recipientPinLockedUntil: null });
+  if (doc.data.status !== 'cancelled') void announce(mid, doc.data, 'cancelled').catch(() => undefined);
   return true;
 }
 
