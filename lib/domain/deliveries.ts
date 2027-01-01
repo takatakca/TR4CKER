@@ -20,6 +20,8 @@ export type DStatus = 'created' | 'picked_up' | 'delivered' | 'cancelled';
 export interface Delivery {
   id: string; label: string; orderRef: string | null; source: 'manual' | 'foodhub'; customerFirstName: string | null; address: string | null;
   status: DStatus; createdAt: string; pickedUpAt: string | null; deliveredAt: string | null; cancelledAt?: string | null;
+  /** When the courier said they were arriving. */
+  arrivingAt?: string | null;
   courierHash: string; trackHash: string; courierSealed: string; trackSealed: string;
   recipientPinHash: string; recipientPinSalt: string; recipientPinSealed: string; recipientPinFailedAttempts: number; recipientPinLockedUntil: string | null;
   lastPos: { lat: number; lng: number; at: string } | null; rating: number | null; feedback: string | null;
@@ -119,11 +121,11 @@ const idOf = (token: unknown) => String(token ?? '').split('.')[0];
 
 const save = (mid: string, d: Delivery) => getStore().put(DELIVERIES, d.id, mid, d, d.createdAt);
 
-export function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}) {
+export function courierUpdate(token: string, action: 'picked_up' | 'delivered' | 'position' | 'arriving', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}) {
   return oneAtATime(idOf(token), () => courierStep(token, action, pos, verificationPin, extra));
 }
 
-async function courierStep(token: string, action: 'picked_up' | 'delivered' | 'position', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
+async function courierStep(token: string, action: 'picked_up' | 'delivered' | 'position' | 'arriving', pos?: { lat: unknown; lng: unknown }, verificationPin?: unknown, extra: { courierName?: unknown; signature?: unknown; photo?: unknown } = {}): Promise<{ ok: true; status: DStatus } | { ok: false; error: string; status?: number }> {
   const f = await byToken(token, 'courier');
   if (!f) return { ok: false, error: 'Unknown link.', status: 404 };
   const d = { ...f.d };
@@ -134,6 +136,10 @@ async function courierStep(token: string, action: 'picked_up' | 'delivered' | 'p
     if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return { ok: false, error: 'Bad position.' };
     if (d.status !== 'picked_up') return { ok: true, status: d.status };
     d.lastPos = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: now };
+  } else if (action === 'arriving') {
+    // Said by the courier with a button: TR4CKER does not know where the address is, so it cannot work it out.
+    if (d.status !== 'picked_up') return { ok: false, error: 'Pick up the order first.', status: 409 };
+    d.arrivingAt = d.arrivingAt ?? now;
   } else if (action === 'picked_up') {
     d.status = 'picked_up'; d.pickedUpAt = d.pickedUpAt ?? now;
     d.courierName = d.courierName ?? cleanName(extra.courierName);

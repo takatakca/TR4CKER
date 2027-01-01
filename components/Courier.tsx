@@ -12,9 +12,9 @@ import { ProofCapture } from './ProofCapture';
 
 const T = (lang: PLang, fr: string, en: string, es: string) => (lang === 'en' ? en : lang === 'es' ? es : fr);
 
-export function Courier({ token, label, initial, address, requiresPin = false, lang = 'fr', courierName = null, payment = null, allowProof = false }: {
+export function Courier({ token, label, initial, address, requiresPin = false, lang = 'fr', courierName = null, payment = null, allowProof = false, arriving = false }: {
   token: string; label: string; initial: string; address: string | null; requiresPin?: boolean;
-  lang?: PLang; courierName?: string | null; payment?: string | null; allowProof?: boolean;
+  lang?: PLang; courierName?: string | null; payment?: string | null; allowProof?: boolean; arriving?: boolean;
 }) {
   const [status, setStatus] = useState(initial);
   const [msg, setMsg] = useState('');
@@ -22,6 +22,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
   const [name, setName] = useState(courierName ?? '');
   const last = useRef(0);
   const [sentAt, setSentAt] = useState<number | null>(null);
+  const [warned, setWarned] = useState(arriving);
   const proof = useRef<{ signature?: string; photo?: string }>({});
   const t = (fr: string, en: string, es: string) => T(lang, fr, en, es);
   // One tap, one request: a second tap on « Picked up » or « Delivered » is ignored while the first one is on its way.
@@ -34,6 +35,7 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
     const j = res ? await res.json().catch(() => ({})) : {};
     if (tap) { sending.current = false; setBusy(false); }
     if (res?.ok && action === 'position') setSentAt(Date.now());
+    if (res?.ok && action === 'arriving') setWarned(true);
     if (res?.ok) { if (j.status) setStatus(j.status); setMsg(''); if (action !== 'position') setPin(''); } else setMsg(res ? apiError(lang, j.error) : t('Réseau indisponible', 'Network unavailable', 'Red no disponible'));
   }
   // The button that changed the status disappears: move the focus to the new status instead of losing it.
@@ -68,6 +70,9 @@ export function Courier({ token, label, initial, address, requiresPin = false, l
         </form>
       )}
       {status === 'picked_up' && <TripStatus lang={lang} sentAt={sentAt} />}
+      {status === 'picked_up' && (warned
+        ? <p className="banner banner-info" role="status">{t('Le client voit que vous arrivez.', 'The customer sees you are arriving.', 'El cliente ve que usted está llegando.')}</p>
+        : <p><button type="button" className="ghost" style={big} disabled={busy} onClick={() => void send('arriving')}>{t('J’arrive dans quelques minutes', 'I am a few minutes away', 'Llego en unos minutos')}</button></p>)}
       {status === 'picked_up' && (
         <form onSubmit={(e) => { e.preventDefault(); void send('delivered', { ...(requiresPin ? { pin } : {}), ...proof.current }); }}>
           {requiresPin && <label style={{ display: 'block', margin: '16px 0' }}>{t('Code du client (6 chiffres)', 'Customer code (6 digits)', 'Código del cliente (6 dígitos)')}

@@ -26,6 +26,7 @@ export const locale = (lang: PLang) => (lang === 'en' ? 'en-CA' : lang === 'es' 
 
 // The API answers in English (logs and tests); the public pages show these in the visitor's language.
 const ERRORS: Record<string, [string, string]> = {
+  'Pick up the order first.': ['Ramassez d’abord la commande.', 'Primero recoja el pedido.'],
   'Unknown link.': ['Lien inconnu ou expiré.', 'Enlace desconocido o vencido.'],
   'This delivery is closed.': ['Cette livraison est terminée ou annulée.', 'Esta entrega ya terminó o fue cancelada.'],
   'Bad position.': ['Position non valide.', 'Ubicación no válida.'],
