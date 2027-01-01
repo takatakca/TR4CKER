@@ -4,7 +4,7 @@ import { span } from './Timings';
 import { Badge, Card, Empty, Stat } from './ui';
 import { money, pick, type Lang } from '@/lib/core/i18n';
 import { appTimeZone } from '@/lib/core/time';
-import { listDeliveries } from '@/lib/domain/deliveries';
+import { listBoard, listDeliveries } from '@/lib/domain/deliveries';
 import { events, type Kind } from '@/lib/domain/events';
 import { median, timing } from '@/lib/domain/timings';
 
@@ -12,14 +12,16 @@ const WORDS: Record<Kind, [string, string]> = { created: ['Créée', 'Created'],
 
 export async function Dashboard({ merchantId, lang, days, premium }: { merchantId: string; lang: Lang; days: 1 | 7 | 30; premium: boolean }) {
   const list = await listDeliveries(merchantId, days * 24);
-  const count = (s: string) => list.filter((d) => d.status === s).length;
+  // « To pick up » and « on the way » are about now, whatever the period shown.
+  const open = await listBoard(merchantId);
+  const count = (s: string) => (s === 'created' ? open : list).filter((d) => d.status === s).length;
   const times = list.map(timing);
   const done = list.filter((d) => d.status === 'delivered');
   const tips = done.reduce((t, d) => t + (d.clover?.tipCents ?? 0), 0);
   const rated = list.filter((d) => d.rating !== null);
   const average = rated.length ? rated.reduce((t, d) => t + d.rating!, 0) / rated.length : null;
   const last = events(list, Date.now() - days * 86400_000).slice(0, 8);
-  const now = list.filter((d) => d.status === 'picked_up');
+  const now = open.filter((d) => d.status === 'picked_up');
   const time = (iso: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-CA', { ...(days === 1 ? {} : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit', timeZone: appTimeZone() });
   const more = (href: string, fr: string, en: string) => <p className="no-print" style={{ marginBottom: 0 }}><a href={href}>{pick(lang, fr, en)}</a></p>;
   const q = days === 1 ? '' : `?days=${days}`;

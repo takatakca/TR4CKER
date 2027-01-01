@@ -9,7 +9,7 @@ import { PrintButton } from './PrintButton';
 import { FirstSteps, ScreenHelp, type Step } from './Guide';
 import { SCREEN_HELP } from '@/lib/domain/screen-help';
 import { getStore } from '@/lib/core/store';
-import { DELIVERIES } from '@/lib/domain/deliveries';
+import { DELIVERIES, listBoard } from '@/lib/domain/deliveries';
 import { appTimeZone } from '@/lib/core/time';
 import { cloverConfig } from '@/lib/clover/config';
 import { tierAtLeast } from '@/lib/app';
@@ -104,7 +104,7 @@ async function Start({ ctx }: { ctx: PageCtx }) {
 
 async function InProgress({ ctx, query }: { ctx: PageCtx; query?: Query }) {
   const { lang, merchantId } = ctx;
-  const list = await listDeliveries(merchantId!);
+  const list = await listBoard(merchantId!);
   const open = list.filter((d) => d.status === 'created' || d.status === 'picked_up');
   const rated = list.filter((d) => d.rating !== null);
   const q = param(query, 'q'); const status = param(query, 'status');

@@ -2,7 +2,7 @@ import { langOf, say } from '@/lib/domain/errors';
 import { cloverConfig } from '@/lib/clover/config';
 import { isCtx, requireMerchantOrDevice } from '@/lib/core/guard';
 import { fail, ok, readJson } from '@/lib/core/http';
-import { cancelDelivery, createDelivery, listDeliveries, publicView } from '@/lib/domain/deliveries';
+import { cancelDelivery, createDelivery, listDeliveries, publicView, listBoard } from '@/lib/domain/deliveries';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const c = await requireMerchantOrDevice(req);
   if (!isCtx(c)) return c;
   const base = cloverConfig.appBaseUrl || new URL(req.url).origin;
-  return ok({ deliveries: (await listDeliveries(c.merchantId)).map((d) => view(d, base)) });
+  return ok({ deliveries: (await listBoard(c.merchantId)).map((d) => view(d, base)) });
 }
 
 // { label, orderRef?, customerFirstName?, address? } → courier link + customer tracking link (deliveries.manage;
